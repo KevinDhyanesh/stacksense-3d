@@ -56,7 +56,7 @@ src/
     stress.test.ts   1,000 seeded random loads; every plan must pass the validator
     sample.ts        Loads the product catalog and defines the sample dispatch
     catalog.test.ts  Catalog shape, and the sample and all-SKU loads pack with no errors
-  data/catalog.json  48-SKU product catalog (see docs/catalog.md for every source)
+  data/catalog.json  118-SKU product catalog (see docs/catalog.md for every source)
   ui/
     LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
     StatsPanel.tsx   Weight, volume and balance bars
@@ -156,9 +156,9 @@ fails the validator on some loads, as it should.
 
 ## Product catalog
 
-`src/data/catalog.json` holds 48 real Indian SKUs (Samsung appliances, dairy and food shippers from
-published dairy-federation tenders, staples, general cartons) in the engine's item format. Sizes are
-sourced for 45 of them. Fragility, orientation and crush limits are rule-based estimates. Items with
+`src/data/catalog.json` holds 118 real Indian SKUs (Samsung appliances, dairy and food shippers from
+published dairy-federation tenders, staples, general cartons) in the engine's item format. Most sizes come
+from manufacturer pages or published tenders. Fragility, orientation and crush limits are rule-based estimates. Items with
 `estimated: true` have an estimated size or weight. See [docs/catalog.md](docs/catalog.md).
 
 ## Space presets (approximate, to verify)
@@ -184,7 +184,7 @@ Each day ends with something that runs. If a day slips, cut Day 6 first.
 |---|---|---|---|
 | 1 | Mon 22 Dec | **Setup + validator** | Repo, scaffold, presets, validator with hand-checked tests ✅ |
 | 2 | Tue 23 Dec | **Packer** | Greedy extreme-point packer, heavy-low / fragile-top ordering, every result passes the validator, smallest-vehicle suggestion, 1,000 seeded random stress tests with zero failures ✅ |
-| 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats, 48-SKU catalog ✅ |
+| 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats, product catalog ✅ |
 | 4 | Thu 25 Dec | **Bill to items** | Upload Excel or photo, AI extraction through the local API, catalog match in localStorage, flagged estimates, editable items table |
 | 5 | Fri 26 Dec | **Guided loading** | Step-by-step guide, confirm and lock each box |
 | 6 | Sat 27 Dec | **Replanning** | Missing-item disruption, full replanning (A) and dependency-aware replanning (C), changed-box count compared |
