@@ -6,9 +6,9 @@ import { ALL_ORIENTATIONS } from './types'
 import { validatePlan } from './validator'
 
 describe('product catalog', () => {
-  it('has 48 well-formed SKUs', () => {
-    expect(CATALOG).toHaveLength(48)
-    expect(new Set(CATALOG.map((i) => i.sku)).size).toBe(48)
+  it('has 118 well-formed SKUs', () => {
+    expect(CATALOG).toHaveLength(118)
+    expect(new Set(CATALOG.map((i) => i.sku)).size).toBe(118)
     for (const i of CATALOG) {
       expect(i.length * i.width * i.height * i.weight).toBeGreaterThan(0)
       expect(i.crushLimit).toBeGreaterThanOrEqual(0)
@@ -24,8 +24,9 @@ describe('product catalog', () => {
     expect(validatePlan(r.placements, CATALOG, ace).valid).toBe(true)
   })
 
-  it('packs one of every SKU into a 14 ft truck with no validator errors', () => {
-    const truck = getPreset('truck-14ft')
+  // One of each of the 118 SKUs is about 88% of a 14 ft truck by volume, so use the 19 ft truck.
+  it('packs one of every SKU into a 19 ft truck with no validator errors', () => {
+    const truck = getPreset('truck-19ft')
     const r = pack(CATALOG.map((item) => ({ item, quantity: 1 })), truck)
     expect(validatePlan(r.placements, CATALOG, truck).valid).toBe(true)
     expect(r.unplaced).toEqual([])

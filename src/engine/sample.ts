@@ -3,7 +3,7 @@ import type { LoadLine } from './packer'
 import type { ItemType } from './types'
 
 /**
- * The 48-SKU product catalog (docs/catalog.md explains every number and source).
+ * The product catalog (118 SKUs) (docs/catalog.md explains every number and source).
  * Sizes and weights for most SKUs are sourced; fragility, orientation and crush limits are
  * rule-based estimates.
  */

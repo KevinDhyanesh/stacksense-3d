@@ -41,7 +41,7 @@ export default function App() {
     <div className="flex h-screen flex-col">
       <header className="border-b px-6 py-3">
         <h1 className="text-lg font-semibold">StackSense 3D</h1>
-        <p className="text-sm text-muted-foreground">Bill to a safer, space-efficient 3D loading plan. Day 3 build: 48-SKU catalog, packer, validator, 3D view.</p>
+        <p className="text-sm text-muted-foreground">Bill to a safer, space-efficient 3D loading plan. Day 3 build: 118-SKU catalog, packer, validator, 3D view.</p>
       </header>
       <main className="grid min-h-0 flex-1 grid-cols-[360px_1fr]">
         <aside className="space-y-6 overflow-y-auto border-r p-4">
