@@ -34,8 +34,10 @@ export interface ItemType {
   /** Maximum weight (kg) that may rest on top of this item, from everything above it. */
   crushLimit: number
   allowedOrientations: Orientation[]
-  /** True when the dimensions or weight are an AI estimate the worker has not confirmed. */
+  /** True when the dimensions or weight are an estimate the worker has not confirmed. */
   estimated?: boolean
+  /** Optional catalog details (brand, category, sources). The engine ignores them. */
+  meta?: Record<string, string>
 }
 
 /** One physical box placed in the space. */
