@@ -49,7 +49,12 @@ src/
     geometry.ts      Orientation and box-overlap helpers
     validator.ts     Independent plan validator: every plan must pass it
     validator.test.ts Hand-checked 1 to 4 box tests
-    sample.ts        Tiny sample catalog and plan used by the UI until the packer exists
+    packer.ts        Greedy extreme-point packer
+    suggest.ts       Smallest space that takes the whole load
+    random.ts        Seeded random generator (mulberry32)
+    packer.test.ts   Hand-checked packer cases
+    stress.test.ts   1,000 seeded random loads; every plan must pass the validator
+    sample.ts        Sample kirana-style catalog and load (made-up demo values)
   ui/                React UI pieces (LoadScene: React Three Fiber view)
   components/ui/     shadcn/ui components
   lib/utils.ts       shadcn `cn` helper
@@ -106,6 +111,30 @@ area. What a box receives is its "load on top", checked against its crush limit.
 in the middle, and a single heavy item on a sturdy lighter carton is often fine. The packer should
 still try to avoid both; making them hard errors would reject legitimate plans.
 
+## The packer
+
+`pack(lines, space)` takes load lines (`{ item, quantity }`) and returns
+`{ placements, unplaced, order }`. `order` is also the loading order.
+
+1. **Order the boxes.** Sturdy boxes before fragile ones; within each group heavier first, then
+   larger base. This is what puts heavy items low and fragile items on top.
+2. **Try every extreme point.** Extreme points are the corners left by boxes already placed:
+   in front of, beside and on top of each one, starting from the front-left floor corner. Each box
+   is tried at every point in every allowed orientation.
+3. **Keep only feasible spots.** The same rules as the validator: inside the space, no overlap, at
+   least 70% support, no sturdy box on a fragile one, every crush limit underneath (weight is pushed
+   down the support graph by contact area), and the payload.
+4. **Pick the lowest spot**, then the frontmost, then the leftmost, then the flattest orientation.
+5. **Centre the load.** Slide the whole load along the floor so its centre of gravity is as close to
+   the middle as the walls allow. Every box moves by the same amount, so every contact is kept.
+
+`suggestSmallestSpace(lines, { kind: 'vehicle' })` tries presets from smallest to largest and returns
+the first one where every box fits in a valid plan.
+
+The stress test packs 1,000 seeded random loads into random vehicles and the pallet and requires zero
+validator errors. To check that the test can fail, a packer run with a looser support rule (20%)
+fails the validator on some loads, as it should.
+
 ## Space presets (approximate, to verify)
 
 Every preset is marked `verified: false`. Check inner dimensions and payload against the
@@ -128,7 +157,7 @@ Each day ends with something that runs. If a day slips, cut Day 6 first.
 | Day | Date | Goal | Done when |
 |---|---|---|---|
 | 1 | Mon 22 Dec | **Setup + validator** | Repo, scaffold, presets, validator with hand-checked tests ✅ |
-| 2 | Tue 23 Dec | **Packer** | Greedy extreme-point packer, heavy-low / fragile-top ordering, every result passes the validator, smallest-vehicle suggestion, 1,000 seeded random stress tests with zero failures |
+| 2 | Tue 23 Dec | **Packer** | Greedy extreme-point packer, heavy-low / fragile-top ordering, every result passes the validator, smallest-vehicle suggestion, 1,000 seeded random stress tests with zero failures ✅ |
 | 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats |
 | 4 | Thu 25 Dec | **Bill to items** | Upload Excel or photo, AI extraction through the local API, catalog match in localStorage, flagged estimates, editable items table |
 | 5 | Fri 26 Dec | **Guided loading** | Step-by-step guide, confirm and lock each box |
