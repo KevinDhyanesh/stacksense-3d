@@ -1,0 +1,1156 @@
+[
+ {
+  "sku": "APP-FRIDGE-DD236",
+  "name": "Samsung 236 L double-door refrigerator RT28C3052S8",
+  "length": 725,
+  "width": 606,
+  "height": 1610,
+  "weight": 51,
+  "fragile": false,
+  "crushLimit": 51,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/refrigerators/double-door/rt3500mh-digital-inverter-technology-236l-silver-rt28c3052s8-hl/"
+  }
+ },
+ {
+  "sku": "APP-FRIDGE-SD183",
+  "name": "Samsung 183 L single-door refrigerator RR20H1812HV",
+  "length": 700,
+  "width": 580,
+  "height": 1340,
+  "weight": 34.5,
+  "fragile": false,
+  "crushLimit": 34.5,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/refrigerators/one-door/rr1500mh-single-door-refrigerator-with-stylish-grande-design-183l-blue-rr20h1812hv-hl/"
+  }
+ },
+ {
+  "sku": "APP-FRIDGE-SD183B",
+  "name": "Samsung 183 L single-door refrigerator RR20H2823UZ",
+  "length": 705,
+  "width": 583,
+  "height": 1390,
+  "weight": 36,
+  "fragile": false,
+  "crushLimit": 36,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/refrigerators/one-door/rr1500mh-stylish-grande-design-single-door-refrigerator-183l-blue-rr20h2823uz-nl/"
+  }
+ },
+ {
+  "sku": "APP-WM-FL8",
+  "name": "Samsung 8 kg front-load washing machine WW80TA046AB",
+  "length": 684,
+  "width": 674,
+  "height": 890,
+  "weight": 69,
+  "fragile": false,
+  "crushLimit": 69,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/washers-and-dryers/washing-machines/ww5000t-front-loading-eco-bubble-hygiene-steam-dit-8kg-black-ww80ta046ab1tl/"
+  }
+ },
+ {
+  "sku": "APP-WM-SA8",
+  "name": "Samsung 8 kg semi-automatic washing machine WT80C4200GG",
+  "length": 850,
+  "width": 530,
+  "height": 1080,
+  "weight": 30,
+  "fragile": false,
+  "crushLimit": 60,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/washers-and-dryers/washing-machines/wt4000bm-twin-washer-5-star-energy-rating-hexa-storm-pulsator-magic-mixer-8-5kg-black-wt80c4200gg-tl/"
+  }
+ },
+ {
+  "sku": "APP-WM-SA7",
+  "name": "Samsung 7 kg semi-automatic washing machine WT70C3000RR",
+  "length": 840,
+  "width": 515,
+  "height": 985,
+  "weight": 26.5,
+  "fragile": false,
+  "crushLimit": 53.0,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/washers-and-dryers/washing-machines/wt3000mm-twin-5-star-energy-rating-double-storm-magic-filter-7kg-white-wt70c3000rr-tl/"
+  }
+ },
+ {
+  "sku": "APP-MWO-CONV28",
+  "name": "Samsung 28 L convection microwave MC28M6036CK",
+  "length": 586,
+  "width": 518,
+  "height": 371,
+  "weight": 21.5,
+  "fragile": true,
+  "crushLimit": 64.5,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/microwave-ovens/convection/microwave-oven-convection-mc28m6036ck/"
+  }
+ },
+ {
+  "sku": "APP-MWO-SOLO23",
+  "name": "Samsung 23 L solo microwave MS23K3513AK",
+  "length": 552,
+  "width": 423,
+  "height": 326,
+  "weight": 13.5,
+  "fragile": true,
+  "crushLimit": 40.5,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/microwave-ovens/solo/23-litre-solo-microwave-oven-ms23k3513ak/"
+  }
+ },
+ {
+  "sku": "APP-TV-43",
+  "name": "Samsung 43\" 4K TV UA43UE86AFULXL",
+  "length": 1097,
+  "width": 123,
+  "height": 650,
+  "weight": 9.9,
+  "fragile": true,
+  "crushLimit": 0.0,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/tvs/uhd-4k-tv/ue86af-43-inch-crystal-4k-uhd-smart-tv-ua43ue86afulxl/"
+  }
+ },
+ {
+  "sku": "APP-TV-43B",
+  "name": "Samsung 43\" 4K TV UA43CU8000KLXL",
+  "length": 1090,
+  "width": 126,
+  "height": 667,
+  "weight": 11.3,
+  "fragile": true,
+  "crushLimit": 0.0,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/tvs/uhd-4k-tv/cu8000-43-inch-ua43cu8000klxl/"
+  }
+ },
+ {
+  "sku": "APP-TV-32",
+  "name": "Samsung 32\" HD TV UA32H4520FUXXL",
+  "length": 790,
+  "width": 123,
+  "height": 506,
+  "weight": 5.1,
+  "fragile": true,
+  "crushLimit": 0.0,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/tvs/hd-tv/h4520-32-inch-hd-smart-tv-ua32h4520fuxxl/"
+  }
+ },
+ {
+  "sku": "APP-AC-IDU15",
+  "name": "Samsung 1.5 T split AC indoor unit AR50H18D13H",
+  "length": 950,
+  "width": 375,
+  "height": 290,
+  "weight": 11.7,
+  "fragile": false,
+  "crushLimit": 35.1,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/air-conditioners/split-ac/bespoke-ai-inverter-split-ac-4-8-kw-1-5-3-star-ar50h18d13hnna/"
+  }
+ },
+ {
+  "sku": "APP-AC-ODU15",
+  "name": "Samsung 1.5 T split AC outdoor unit AR50H18D13H",
+  "length": 842,
+  "width": 351,
+  "height": 620,
+  "weight": 27.1,
+  "fragile": false,
+  "crushLimit": 54.2,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Samsung",
+   "category": "Appliance",
+   "casePack": "1 unit",
+   "dims": "sourced",
+   "weight": "sourced",
+   "handling": "estimated",
+   "source": "https://www.samsung.com/in/air-conditioners/split-ac/bespoke-ai-inverter-split-ac-4-8-kw-1-5-3-star-ar50h18d13hnna/"
+  }
+ },
+ {
+  "sku": "DRY-GHEE-1Lx16",
+  "name": "Ghee 1 L ceka pack x 16",
+  "length": 430,
+  "width": 302,
+  "height": 203,
+  "weight": 15.4,
+  "fragile": false,
+  "crushLimit": 35,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - ghee",
+   "casePack": "16 x 1 L",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-GHEE-500x32",
+  "name": "Ghee 500 ml ceka pack x 32",
+  "length": 360,
+  "width": 260,
+  "height": 245,
+  "weight": 15.4,
+  "fragile": false,
+  "crushLimit": 32,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - ghee",
+   "casePack": "32 x 500 ml",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-GHEE-200x60",
+  "name": "Ghee 200 ml ceka pack x 60",
+  "length": 372,
+  "width": 265,
+  "height": 182,
+  "weight": 11.7,
+  "fragile": false,
+  "crushLimit": 32,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - ghee",
+   "casePack": "60 x 200 ml",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-GHEE-5Lx4",
+  "name": "Ghee 5 L jar x 4",
+  "length": 408,
+  "width": 408,
+  "height": 258,
+  "weight": 19.9,
+  "fragile": false,
+  "crushLimit": 37,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - ghee",
+   "casePack": "4 x 5 L jar",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-GHEE-TIN1Lx12",
+  "name": "Ghee 1 L tin x 12",
+  "length": 420,
+  "width": 320,
+  "height": 175,
+  "weight": 13.3,
+  "fragile": false,
+  "crushLimit": 92,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "OMFED (Odisha)",
+   "category": "Dairy - ghee",
+   "casePack": "12 x 1 L tin",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://omfed.com/wp-content/uploads/2025/10/packing-materials200925.pdf"
+  }
+ },
+ {
+  "sku": "DRY-GHEE-PET1Lx10",
+  "name": "Ghee 1 L PET jar x 10",
+  "length": 450,
+  "width": 225,
+  "height": 170,
+  "weight": 10.1,
+  "fragile": false,
+  "crushLimit": 88,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Krishnagiri DCMPU (Aavin)",
+   "category": "Dairy - ghee",
+   "casePack": "10 x 1 L jar",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "http://5.imimg.com/data5/QH/KV/CU/TDR-1775/td-kgi166420-retender.pdf"
+  }
+ },
+ {
+  "sku": "DRY-GHEE-PET500x24",
+  "name": "Ghee 500 ml PET bottle x 24 (single layer)",
+  "length": 470,
+  "width": 310,
+  "height": 170,
+  "weight": 12.4,
+  "fragile": false,
+  "crushLimit": 94,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "CG Dairy Federation (Devbhog)",
+   "category": "Dairy - ghee",
+   "casePack": "24 x 500 ml",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://cgcoopdairyfed.in/wp-content/uploads/2024/04/Tender-form-for-Packing-Materials-IInd.pdf"
+  }
+ },
+ {
+  "sku": "DRY-GHEE-PET500x48",
+  "name": "Ghee 500 ml PET bottle x 48 (double layer)",
+  "length": 470,
+  "width": 310,
+  "height": 340,
+  "weight": 24.4,
+  "fragile": false,
+  "crushLimit": 94,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "CG Dairy Federation (Devbhog)",
+   "category": "Dairy - ghee",
+   "casePack": "48 x 500 ml",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://cgcoopdairyfed.in/wp-content/uploads/2024/04/Tender-form-for-Packing-Materials-IInd.pdf"
+  }
+ },
+ {
+  "sku": "DRY-GHEE-PCH500x20",
+  "name": "Ghee 500 ml pouch x 20",
+  "length": 280,
+  "width": 280,
+  "height": 198,
+  "weight": 9.6,
+  "fragile": false,
+  "crushLimit": 80,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Jharkhand Milk Federation (Medha)",
+   "category": "Dairy - ghee",
+   "casePack": "20 x 500 ml",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://jmf.coop/pdf/Tender%20for%20Corrugated%20Box%20(CBX).pdf"
+  }
+ },
+ {
+  "sku": "DRY-BUTTER-WHITE25",
+  "name": "White butter bulk 25 kg",
+  "length": 508,
+  "width": 300,
+  "height": 225,
+  "weight": 25.9,
+  "fragile": false,
+  "crushLimit": 96,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - butter",
+   "casePack": "1 x 25 kg block",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-BUTTER-TBL500x30",
+  "name": "Table butter 500 g x 30",
+  "length": 350,
+  "width": 270,
+  "height": 225,
+  "weight": 15.8,
+  "fragile": false,
+  "crushLimit": 84,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - butter",
+   "casePack": "30 x 500 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-BUTTER-TBL100x150",
+  "name": "Table butter 100 g x 150",
+  "length": 358,
+  "width": 305,
+  "height": 205,
+  "weight": 16.1,
+  "fragile": false,
+  "crushLimit": 87,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - butter",
+   "casePack": "150 x 100 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-BUTTER-CK500x10",
+  "name": "Cooking butter 500 g x 10",
+  "length": 352,
+  "width": 135,
+  "height": 146,
+  "weight": 5.3,
+  "fragile": false,
+  "crushLimit": 28,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - butter",
+   "casePack": "10 x 500 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-SMP-500x30",
+  "name": "Skimmed milk powder 500 g x 30",
+  "length": 345,
+  "width": 300,
+  "height": 315,
+  "weight": 16.0,
+  "fragile": false,
+  "crushLimit": 86,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - powder",
+   "casePack": "30 x 500 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-SMP-200x50",
+  "name": "Skimmed milk powder 200 g x 50",
+  "length": 570,
+  "width": 300,
+  "height": 315,
+  "weight": 11.3,
+  "fragile": false,
+  "crushLimit": 99,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - powder",
+   "casePack": "50 x 200 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-WHITENER-1KGx10",
+  "name": "Dairy whitener 1 kg pouch x 10",
+  "length": 450,
+  "width": 340,
+  "height": 250,
+  "weight": 10.9,
+  "fragile": false,
+  "crushLimit": 95,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "meta": {
+   "brand": "OMFED (Odisha)",
+   "category": "Dairy - powder",
+   "casePack": "10 x 1 kg",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://omfed.com/wp-content/uploads/2025/12/e-tender-of-C.B.Box_.pdf"
+  }
+ },
+ {
+  "sku": "DRY-UHT-1Lx12",
+  "name": "UHT milk 1 L tetra pack x 12",
+  "length": 372,
+  "width": 202,
+  "height": 207,
+  "weight": 12.9,
+  "fragile": false,
+  "crushLimit": 31,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "OMFED (Odisha)",
+   "category": "Dairy - milk",
+   "casePack": "12 x 1 L",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://omfed.com/wp-content/uploads/2025/12/e-tender-of-C.B.Box_.pdf"
+  }
+ },
+ {
+  "sku": "DRY-SFM-GLASS6x4",
+  "name": "Flavoured milk glass bottle x 24 (6x4)",
+  "length": 348,
+  "width": 240,
+  "height": 170,
+  "weight": 10.8,
+  "fragile": true,
+  "crushLimit": 31,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "OMFED (Odisha)",
+   "category": "Dairy - milk (glass)",
+   "casePack": "24 glass bottles",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://omfed.com/wp-content/uploads/2025/12/e-tender-of-C.B.Box_.pdf"
+  }
+ },
+ {
+  "sku": "DRY-PANEER-200x25",
+  "name": "Paneer 200 g x 25",
+  "length": 465,
+  "width": 195,
+  "height": 105,
+  "weight": 5.3,
+  "fragile": false,
+  "crushLimit": 33,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "OMFED (Odisha)",
+   "category": "Dairy - chilled",
+   "casePack": "25 x 200 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://omfed.com/wp-content/uploads/2025/12/e-tender-of-C.B.Box_.pdf"
+  }
+ },
+ {
+  "sku": "DRY-CURD-CUP100x20",
+  "name": "Curd cup 100 g x 20 (1 separator)",
+  "length": 405,
+  "width": 163,
+  "height": 105,
+  "weight": 2.3,
+  "fragile": true,
+  "crushLimit": 31,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - chilled",
+   "casePack": "20 x 100 g cup",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "DRY-LASSI-200x20",
+  "name": "Lassi 200 ml cup x 20 (1 separator)",
+  "length": 405,
+  "width": 163,
+  "height": 188,
+  "weight": 4.5,
+  "fragile": true,
+  "crushLimit": 31,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Dairy - chilled",
+   "casePack": "20 x 200 ml cup",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "FD-COOKIES-150x32",
+  "name": "Cookies 150 g x 32 packets",
+  "length": 425,
+  "width": 290,
+  "height": 235,
+  "weight": 5.4,
+  "fragile": true,
+  "crushLimit": 34,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Bakery - biscuits",
+   "casePack": "32 x 150 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "FD-COOKIES-300x24",
+  "name": "Cookies 300 g x 24 packets",
+  "length": 586,
+  "width": 298,
+  "height": 225,
+  "weight": 7.9,
+  "fragile": true,
+  "crushLimit": 38,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Bakery - biscuits",
+   "casePack": "24 x 300 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "FD-COOKIES-75x40",
+  "name": "Cookies 75 g x 40 packets",
+  "length": 326,
+  "width": 255,
+  "height": 200,
+  "weight": 3.4,
+  "fragile": true,
+  "crushLimit": 31,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Bakery - biscuits",
+   "casePack": "40 x 75 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "FD-RASGULLA-1KGx8",
+  "name": "Rasgulla 1 kg tin x 8",
+  "length": 458,
+  "width": 234,
+  "height": 135,
+  "weight": 8.9,
+  "fragile": false,
+  "crushLimit": 34,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Sweets",
+   "casePack": "8 x 1 kg",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "FD-RASGULLA-500x12",
+  "name": "Rasgulla 500 g tin x 12",
+  "length": 335,
+  "width": 255,
+  "height": 130,
+  "weight": 6.8,
+  "fragile": false,
+  "crushLimit": 31,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Sanchi (Indore Dugdh Sangh)",
+   "category": "Sweets",
+   "casePack": "12 x 500 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.sanchiindore.com/CMS/PageImgDoc/eda8dcd2-f756-4af6-86fd-85d6028e97cd-Tenderdocuments.pdf"
+  }
+ },
+ {
+  "sku": "FD-PEDA-200x10",
+  "name": "Peda 200 g x 10",
+  "length": 220,
+  "width": 180,
+  "height": 90,
+  "weight": 2.3,
+  "fragile": true,
+  "crushLimit": 26,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "OMFED (Odisha)",
+   "category": "Sweets",
+   "casePack": "10 x 200 g",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://omfed.com/wp-content/uploads/2025/12/e-tender-of-C.B.Box_.pdf"
+  }
+ },
+ {
+  "sku": "FD-BUTTERMILK-500x20",
+  "name": "Packed drink 500 ml x 20 (2x2x5, H-divider)",
+  "length": 395,
+  "width": 235,
+  "height": 185,
+  "weight": 11.2,
+  "fragile": false,
+  "crushLimit": 75,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "Salem DCMPU (Aavin)",
+   "category": "Dairy - milk",
+   "casePack": "20 x 500 ml",
+   "dims": "sourced",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "http://3.imimg.com/data3/KR/WK/HTT-1396/1396_2015-02-13-22-13-20_1423845800.pdf"
+  }
+ },
+ {
+  "sku": "BLK-GRAIN-JUTE50",
+  "name": "Foodgrain 50 kg in jute bag (rice/wheat)",
+  "length": 900,
+  "width": 520,
+  "height": 240,
+  "weight": 50.7,
+  "fragile": false,
+  "crushLimit": 950,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "meta": {
+   "brand": "IS 12650 standard bag",
+   "category": "Staples - bulk bag",
+   "casePack": "1 x 50 kg",
+   "dims": "derived",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://archive.org/download/gov.in.is.12650.2003/is.12650.2003.pdf"
+  }
+ },
+ {
+  "sku": "BLK-OIL-TIN15L",
+  "name": "Edible oil 15 L square tin",
+  "length": 235,
+  "width": 235,
+  "height": 345,
+  "weight": 14.6,
+  "fragile": false,
+  "crushLimit": 58,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "estimated": true,
+  "meta": {
+   "brand": "Generic (IS 10325 tin)",
+   "category": "Staples - oil",
+   "casePack": "1 x 15 L tin",
+   "dims": "estimated",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.tradeindia.com/products/15-l-tin-container-9490943.html"
+  }
+ },
+ {
+  "sku": "BEV-WATER-1Lx12",
+  "name": "Bisleri packaged drinking water 1 L x 12",
+  "length": 340,
+  "width": 255,
+  "height": 300,
+  "weight": 12.6,
+  "fragile": false,
+  "crushLimit": 40,
+  "allowedOrientations": [
+   "LWH",
+   "WLH"
+  ],
+  "estimated": true,
+  "meta": {
+   "brand": "Bisleri",
+   "category": "Beverages",
+   "casePack": "12 x 1 L (bisleri.com sells per case)",
+   "dims": "estimated",
+   "weight": "derived",
+   "handling": "estimated",
+   "source": "https://www.bisleri.com/bisleri-water-bottles/BISW-1LTR12-240.html"
+  }
+ },
+ {
+  "sku": "GEN-5PLY-12x12x12",
+  "name": "General goods carton 12x12x12 in (light: snacks, tissue)",
+  "length": 305,
+  "width": 305,
+  "height": 305,
+  "weight": 4.0,
+  "fragile": false,
+  "crushLimit": 83,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "estimated": true,
+  "meta": {
+   "brand": "SecureShip carton size",
+   "category": "General",
+   "casePack": "mixed",
+   "dims": "sourced",
+   "weight": "estimated",
+   "handling": "estimated",
+   "source": "https://secureship.in/product/secureship-5-ply-corrugated-carton-box-brown-kraft-packaging-12x12x12-in/"
+  }
+ },
+ {
+  "sku": "GEN-5PLY-18x12x12",
+  "name": "General goods carton 18x12x12 in (medium: soaps, detergent)",
+  "length": 457,
+  "width": 305,
+  "height": 305,
+  "weight": 13.6,
+  "fragile": false,
+  "crushLimit": 93,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "estimated": true,
+  "meta": {
+   "brand": "SecureShip carton size",
+   "category": "General",
+   "casePack": "mixed",
+   "dims": "sourced",
+   "weight": "estimated",
+   "handling": "estimated",
+   "source": "https://secureship.in/product/secureship-5-ply-corrugated-carton-box-brown-kraft-packaging-18x12x12-in/"
+  }
+ },
+ {
+  "sku": "GEN-5PLY-28x16x17",
+  "name": "General goods carton 28x16x17 in (bulky light: plasticware)",
+  "length": 711,
+  "width": 406,
+  "height": 432,
+  "weight": 11.7,
+  "fragile": false,
+  "crushLimit": 113,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "estimated": true,
+  "meta": {
+   "brand": "SecureShip carton size",
+   "category": "General",
+   "casePack": "mixed",
+   "dims": "sourced",
+   "weight": "estimated",
+   "handling": "estimated",
+   "source": "https://secureship.in/product/secureship-5-ply-corrugated-carton-box-brown-kraft-packaging-28x16x17-in/"
+  }
+ },
+ {
+  "sku": "GEN-5PLY-30x19x18",
+  "name": "General goods carton 30x19x18 in (bulky light: cereal, chips)",
+  "length": 762,
+  "width": 483,
+  "height": 457,
+  "weight": 13.8,
+  "fragile": false,
+  "crushLimit": 119,
+  "allowedOrientations": [
+   "LWH",
+   "WLH",
+   "LHW",
+   "HLW",
+   "WHL",
+   "HWL"
+  ],
+  "estimated": true,
+  "meta": {
+   "brand": "SecureShip carton size",
+   "category": "General",
+   "casePack": "mixed",
+   "dims": "sourced",
+   "weight": "estimated",
+   "handling": "estimated",
+   "source": "https://secureship.in/product/secureship-5-ply-corrugated-carton-box-brown-kraft-packaging-30x19x18-in/"
+  }
+ }
+]

@@ -54,8 +54,15 @@ src/
     random.ts        Seeded random generator (mulberry32)
     packer.test.ts   Hand-checked packer cases
     stress.test.ts   1,000 seeded random loads; every plan must pass the validator
-    sample.ts        Sample kirana-style catalog and load (made-up demo values)
-  ui/                React UI pieces (LoadScene: React Three Fiber view)
+    sample.ts        Loads the product catalog and defines the sample dispatch
+    catalog.test.ts  Catalog shape, and the sample and all-SKU loads pack with no errors
+  data/catalog.json  48-SKU product catalog (see docs/catalog.md for every source)
+  ui/
+    LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
+    StatsPanel.tsx   Weight, volume and balance bars
+    colours.ts       Heavy / fragile / other colours (heavy = 25 kg or more)
+docs/
+  catalog.md, catalog.csv  Where every catalog number came from
   components/ui/     shadcn/ui components
   lib/utils.ts       shadcn `cn` helper
 server/
@@ -135,6 +142,25 @@ The stress test packs 1,000 seeded random loads into random vehicles and the pal
 validator errors. To check that the test can fail, a packer run with a looser support rule (20%)
 fails the validator on some loads, as it should.
 
+## The 3D view
+
+- **Colours:** red for heavy boxes (25 kg or more), amber for fragile, blue for the rest. The box
+  being looked at, and the latest box when stepping through the load, turn green.
+- **Hover a box** to see its name, step number, weight, size as placed, and how much weight rests on
+  it against its crush limit.
+- **Loading step slider** shows the load being built box by box in loading order. Tick
+  *Step numbers* to label every box.
+- **Centre of gravity** is the black dot (with a ring on the floor below it). The panel shows how far
+  it is from the middle, against the preset's limits.
+- The shaded wall is the front (cab side). The door or tailgate is the far end.
+
+## Product catalog
+
+`src/data/catalog.json` holds 48 real Indian SKUs (Samsung appliances, dairy and food shippers from
+published dairy-federation tenders, staples, general cartons) in the engine's item format. Sizes are
+sourced for 45 of them. Fragility, orientation and crush limits are rule-based estimates. Items with
+`estimated: true` have an estimated size or weight. See [docs/catalog.md](docs/catalog.md).
+
 ## Space presets (approximate, to verify)
 
 Every preset is marked `verified: false`. Check inner dimensions and payload against the
@@ -158,7 +184,7 @@ Each day ends with something that runs. If a day slips, cut Day 6 first.
 |---|---|---|---|
 | 1 | Mon 22 Dec | **Setup + validator** | Repo, scaffold, presets, validator with hand-checked tests ✅ |
 | 2 | Tue 23 Dec | **Packer** | Greedy extreme-point packer, heavy-low / fragile-top ordering, every result passes the validator, smallest-vehicle suggestion, 1,000 seeded random stress tests with zero failures ✅ |
-| 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats |
+| 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats, 48-SKU catalog ✅ |
 | 4 | Thu 25 Dec | **Bill to items** | Upload Excel or photo, AI extraction through the local API, catalog match in localStorage, flagged estimates, editable items table |
 | 5 | Fri 26 Dec | **Guided loading** | Step-by-step guide, confirm and lock each box |
 | 6 | Sat 27 Dec | **Replanning** | Missing-item disruption, full replanning (A) and dependency-aware replanning (C), changed-box count compared |
