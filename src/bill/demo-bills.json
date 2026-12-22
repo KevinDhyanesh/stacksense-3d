@@ -1,0 +1,312 @@
+[
+  {
+    "id": "grocery",
+    "title": "Grocery shop",
+    "about": "A mixed small load, with rice billed by weight.",
+    "lines": [
+      {
+        "description": "Ghee 1 L tin x 12",
+        "quantity": 6,
+        "unit": "CTN"
+      },
+      {
+        "description": "UHT Milk 1 Ltr Tetra Pack x 12",
+        "quantity": 10,
+        "unit": "CTN"
+      },
+      {
+        "description": "Rice 50 kg jute bag",
+        "quantity": 200,
+        "unit": "KGS"
+      },
+      {
+        "description": "Edible Oil 15 L Tin",
+        "quantity": 4,
+        "unit": "TIN"
+      },
+      {
+        "description": "Bisleri Water 1 L x 12",
+        "quantity": 8,
+        "unit": "CASE"
+      },
+      {
+        "description": "Samsung Microwave MS23K3513AK",
+        "quantity": 2,
+        "unit": "NOS"
+      },
+      {
+        "description": "Amul Butter 500 g x 20",
+        "quantity": 3,
+        "unit": "CTN"
+      },
+      {
+        "description": "Cookies 150 g x 32",
+        "quantity": 64,
+        "unit": "PCS"
+      },
+      {
+        "description": "Plastic Stool 18 inch",
+        "quantity": 5,
+        "unit": "NOS"
+      }
+    ],
+    "sha256": "4e6cc5a3004fa25eb36880f0cac9951db545158a5a7cdfada771f2646b04dd7e"
+  },
+  {
+    "id": "dairy",
+    "title": "Dairy depot",
+    "about": "Many cartons of ghee, milk and butter.",
+    "look": "printout",
+    "shop": "NEELAM DAIRY DEPOT",
+    "number": "ND/0412",
+    "lines": [
+      {
+        "description": "Ghee 1 L jar x 12",
+        "quantity": 12,
+        "unit": "CTN"
+      },
+      {
+        "description": "UHT Milk 1 L tetra pack x 12",
+        "quantity": 24,
+        "unit": "CTN"
+      },
+      {
+        "description": "Table Butter 500 g x 30",
+        "quantity": 10,
+        "unit": "CTN"
+      },
+      {
+        "description": "Skimmed Milk Powder 1 kg x 15",
+        "quantity": 8,
+        "unit": "CTN"
+      },
+      {
+        "description": "Paneer 500 g x 10",
+        "quantity": 10,
+        "unit": "CTN"
+      },
+      {
+        "description": "Lassi 200 ml cup x 20",
+        "quantity": 8,
+        "unit": "CTN"
+      },
+      {
+        "description": "Flavoured Milk glass bottle x 24",
+        "quantity": 6,
+        "unit": "CTN"
+      }
+    ],
+    "rates": [
+      7320,
+      792,
+      8250,
+      5850,
+      2100,
+      400,
+      840
+    ],
+    "sha256": "9eb9eadba520ead2049502bd72c2740826a5ff7e2d703b974e5b44e15d1ccd4b"
+  },
+  {
+    "id": "electronics",
+    "title": "Electronics showroom",
+    "about": "Tall fridges and fragile TVs that must stay upright.",
+    "look": "letterhead",
+    "shop": "VOLTA HOME APPLIANCES",
+    "number": "VHA-1093",
+    "lines": [
+      {
+        "description": "Samsung 236 L Refrigerator RT28C3052S8",
+        "quantity": 3,
+        "unit": "NOS"
+      },
+      {
+        "description": "Samsung 8 kg Washing Machine WW80TA046AB",
+        "quantity": 2,
+        "unit": "NOS"
+      },
+      {
+        "description": "Samsung 43 inch TV UA43CU8000KLXL",
+        "quantity": 4,
+        "unit": "NOS"
+      },
+      {
+        "description": "Samsung Microwave MC28M6036CK",
+        "quantity": 4,
+        "unit": "NOS"
+      },
+      {
+        "description": "Samsung AC Indoor Unit AR50H18D13H",
+        "quantity": 3,
+        "unit": "NOS"
+      },
+      {
+        "description": "Samsung AC Outdoor Unit AR50H18D13H",
+        "quantity": 3,
+        "unit": "NOS"
+      }
+    ],
+    "rates": [
+      24990,
+      31990,
+      30990,
+      13490,
+      18500,
+      22500
+    ],
+    "sha256": "06af3dffc9997796db84abe904e6330272e3b840fa7119a85999e6eb41781a1c"
+  },
+  {
+    "id": "sweets",
+    "title": "Sweet stall",
+    "about": "A small, light order with fragile boxes.",
+    "look": "pink",
+    "shop": "MITHAI CORNER",
+    "number": "MC/77",
+    "lines": [
+      {
+        "description": "Rasgulla 1 kg tin x 8",
+        "quantity": 4,
+        "unit": "CTN"
+      },
+      {
+        "description": "Peda 200 g x 10",
+        "quantity": 6,
+        "unit": "CTN"
+      },
+      {
+        "description": "Cookies 300 g x 24",
+        "quantity": 3,
+        "unit": "CTN"
+      },
+      {
+        "description": "Chhena Poda 100 g x 50",
+        "quantity": 4,
+        "unit": "CTN"
+      },
+      {
+        "description": "Khoa 1 kg x 10",
+        "quantity": 2,
+        "unit": "CTN"
+      }
+    ],
+    "rates": [
+      1840,
+      900,
+      1680,
+      2250,
+      3900
+    ],
+    "sha256": "f72e2e037fe2a8be54dec904cd07d3b7cd418e7491d926af460456001edcaec6"
+  },
+  {
+    "id": "wholesale",
+    "title": "Big wholesale order",
+    "about": "Over 100 boxes. See which vehicle it needs.",
+    "look": "ledger",
+    "shop": "SAMUDRA WHOLESALE",
+    "number": "SW/2208",
+    "lines": [
+      {
+        "description": "Rice 50 kg jute bag",
+        "quantity": 1000,
+        "unit": "KGS"
+      },
+      {
+        "description": "Edible Oil 15 L Tin",
+        "quantity": 20,
+        "unit": "TIN"
+      },
+      {
+        "description": "Bisleri Water 1 L x 12",
+        "quantity": 30,
+        "unit": "CASE"
+      },
+      {
+        "description": "Turmeric Powder 500 g x 20",
+        "quantity": 12,
+        "unit": "CTN"
+      },
+      {
+        "description": "Ghee 500 ml jar x 24",
+        "quantity": 12,
+        "unit": "CTN"
+      },
+      {
+        "description": "Cookies 150 g x 32",
+        "quantity": 20,
+        "unit": "CTN"
+      },
+      {
+        "description": "Table Butter 100 g x 150",
+        "quantity": 10,
+        "unit": "CTN"
+      },
+      {
+        "description": "Dairy Whitener 1 kg pouch x 10",
+        "quantity": 10,
+        "unit": "CTN"
+      }
+    ],
+    "rates": [
+      52,
+      2150,
+      180,
+      2900,
+      7600,
+      1120,
+      8400,
+      4100
+    ],
+    "sha256": "78f006eb70aecdb6024c565e30ae39bfaa4de595a49f15c2bf0ba5f442586ee9"
+  },
+  {
+    "id": "tricky",
+    "title": "Tricky bill",
+    "about": "Unclear units and new products. See what the app asks you.",
+    "look": "typed",
+    "shop": "ANAND GENERAL STORES",
+    "number": "AGS/319",
+    "lines": [
+      {
+        "description": "Ghee 1 L tin x 12",
+        "quantity": 3,
+        "unit": "NOS"
+      },
+      {
+        "description": "Cookies 150 g x 32",
+        "quantity": 50,
+        "unit": "PCS"
+      },
+      {
+        "description": "Amul Butter 500 g x 20",
+        "quantity": 4,
+        "unit": "CTN"
+      },
+      {
+        "description": "Paneer 200 g",
+        "quantity": 40,
+        "unit": "PCS"
+      },
+      {
+        "description": "Steel Almirah 2 door",
+        "quantity": 1,
+        "unit": "NOS"
+      },
+      {
+        "description": "Bisleri Water 1 L x 12",
+        "quantity": 6,
+        "unit": "CASE"
+      }
+    ],
+    "rates": [
+      7440,
+      35,
+      5400,
+      90,
+      9800,
+      180
+    ],
+    "sha256": "056d31dba112847287a2c6d689a2b046e959eb31951ec905c31bc3d7784bb304"
+  }
+]

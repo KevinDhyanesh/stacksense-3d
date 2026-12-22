@@ -11,16 +11,14 @@ import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
 import { confirmBox, isDone, loadSession, nextBox, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from '@/loading/session'
 import { AccountMenu } from '@/ui/AccountMenu'
 import { BillReview } from '@/ui/BillReview'
+import { DemoBills } from '@/ui/DemoBills'
 import { COLOURS, HEAVY_KG } from '@/ui/colours'
 import { LoadScene } from '@/ui/LoadScene'
 import { LoadingGuide } from '@/ui/LoadingGuide'
 import { StatsPanel } from '@/ui/StatsPanel'
 
 const SIGN_OUT = DEMO ? 'Exit demo' : 'Sign out'
-const SAMPLE_BILLS = [
-  { label: 'Excel', url: '/samples/dispatch-bill.xlsx' },
-  { label: 'photo', url: '/samples/dispatch-bill.jpg' },
-]
+const SAMPLE_EXCEL = '/samples/dispatch-bill.xlsx'
 
 export default function App({ user, onSignOut }: { user: User; onSignOut: () => Promise<void> }) {
   const [store, setStore] = useState(() => loadStore())
@@ -219,14 +217,10 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
             <Button size="xl" variant="secondary" className="w-full" onClick={() => fileInput.current?.click()} disabled={reading !== null || bill !== null}>
               <Upload /> {reading ? 'Reading the bill...' : 'Upload a bill'}
             </Button>
+            <DemoBills disabled={reading !== null || bill !== null} onPick={(url) => void openSample(url)} />
             <p className="mt-2 text-xs text-muted-foreground">
-              {DEMO ? 'Excel or CSV.' : 'Excel, CSV, PDF or photo.'} Or try a sample:{' '}
-              {SAMPLE_BILLS.map((s, i) => (
-                <span key={s.url}>
-                  {i > 0 && ', '}
-                  <button type="button" className="underline disabled:opacity-50" disabled={reading !== null || bill !== null} onClick={() => void openSample(s.url)}>{s.label}</button>
-                </span>
-              ))}
+              Upload Excel{DEMO ? ' or CSV' : ', CSV, PDF or a photo'}. No bill with you? Pick a demo bill, or try the{' '}
+              <button type="button" className="underline disabled:opacity-50" disabled={reading !== null || bill !== null} onClick={() => void openSample(SAMPLE_EXCEL)}>Excel sample</button>.
             </p>
             {billError && <p className="mt-2 text-xs text-danger" role="alert">{billError}</p>}
           </section>

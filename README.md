@@ -94,7 +94,7 @@ npm run lint
 ## Demo website
 
 `npm run build:demo` builds a public version into `dist` with no server, AI key or accounts: Excel and CSV bills,
-planning, loading and replanning all run in the visitor's browser. The sample photo shows a saved reading.
+planning, loading and replanning all run in the visitor's browser. The demo bill pictures show saved readings.
 Vercel uses this build (see `vercel.json`). Never add the AI key to Vercel: the demo does not use it.
 
 ## Project layout
@@ -293,7 +293,9 @@ from manufacturer pages or published tenders. Fragility, orientation and crush l
 
 **Clear** empties the load for a fresh start and can be undone. Saved products and wordings are kept.
 
-Two sample bills are in `public/samples/`. To use another AI company, write another `AiProvider`
+**Pick a demo bill** opens six made-up bill pictures (`public/samples/bills/`): a small grocery load, a dairy depot, tall electronics, a light sweet
+order, a 134-box wholesale order and a tricky bill full of doubts. They are drawn from `src/bill/demo-bills.json` by `scripts/make-demo-bills.cjs`.
+An Excel sample is in `public/samples/`. To use another AI company, write another `AiProvider`
 (`server/ai/provider.ts`) and create it in `server/index.ts`.
 
 ## Space presets (approximate, to verify)
