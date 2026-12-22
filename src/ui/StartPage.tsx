@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { makeFirstAccount, signIn, whoAmI, type User } from '@/auth/client'
 import { Button } from '@/components/ui/button'
+import { DEMO, DEMO_VISITOR } from '@/demo'
 import { StartScene } from '@/world/StartScene'
 
 /** The way in: the blueprint builds itself, then the crew signs in. */
@@ -19,7 +20,8 @@ export function StartPage({ needsSetup, problem, onSignedIn }: { needsSetup: boo
               <img src="/logo.svg" alt="" className="mb-6 size-16 max-md:mb-4 max-md:size-12" />
               <h1 className="font-display whitespace-nowrap text-3xl leading-tight sm:text-5xl">StackSense 3D</h1>
               <p className="mt-4 text-lg leading-relaxed text-foreground/90">From dispatch bill to loaded truck. See where every box goes before you lift it.</p>
-              <Button size="xl" className="mt-8 w-full sm:w-auto" autoFocus={cameBack} onClick={() => setView('signin')}>Sign in</Button>
+              <Button size="xl" className="mt-8 w-full sm:w-auto" autoFocus={cameBack} onClick={() => (DEMO ? onSignedIn(DEMO_VISITOR) : setView('signin'))}>{DEMO ? 'Try the demo' : 'Sign in'}</Button>
+              {DEMO && <p className="mt-4 text-sm leading-relaxed text-foreground/85">This is a demo. Your bills stay in this browser. Reading your own photos and crew accounts are in the full app only.</p>}
             </div>
           ) : (
             <SignIn key="signin" needsSetup={needsSetup} problem={problem} onSignedIn={onSignedIn} onBack={() => { setCameBack(true); setView('start') }} />

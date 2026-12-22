@@ -1,3 +1,4 @@
+import { DEMO, SAMPLE_PHOTO, SAMPLE_PHOTO_LINES } from '@/demo'
 import { parseCsv, rowsToBillLines } from './rows'
 import type { BillLine, BoxEstimate } from './types'
 
@@ -45,6 +46,12 @@ export async function readBill(file: File): Promise<{ lines: BillLine[]; warning
 
   const type = TYPE_BY_EXTENSION[extension] ?? file.type
   if (!Object.values(TYPE_BY_EXTENSION).includes(type)) throw new Error('Use an Excel (.xlsx), CSV or PDF file, or a photo.')
+  if (DEMO) {
+    if (file.name === SAMPLE_PHOTO.name && file.size === SAMPLE_PHOTO.size) {
+      return { lines: SAMPLE_PHOTO_LINES, warning: 'This is a saved reading of the sample photo. The demo website does not run the AI.' }
+    }
+    throw new Error('The demo cannot read photos or PDFs, because the AI runs only in the full app. Use an Excel or CSV bill, or try the sample photo.')
+  }
   const { lines } = await callApi<{ lines: BillLine[] }>('/api/extract', { headers: { 'Content-Type': type }, body: file })
   if (lines.length === 0) throw new Error('No goods lines were found on this bill. Try a sharper, straight-on photo.')
   return { lines }
@@ -52,6 +59,7 @@ export async function readBill(file: File): Promise<{ lines: BillLine[]; warning
 
 /** Asks the AI for carton sizes of products the catalog does not know. */
 export async function estimateBoxes(descriptions: string[]): Promise<Record<string, BoxEstimate>> {
+  if (DEMO) throw new Error('The demo does not guess sizes. Type the size and weight of each new product.')
   const all: Record<string, BoxEstimate> = {}
   for (let i = 0; i < descriptions.length; i += 100) {
     const { estimates } = await callApi<{ estimates: Record<string, BoxEstimate> }>('/api/estimate', {
