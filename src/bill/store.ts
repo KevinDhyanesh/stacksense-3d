@@ -23,7 +23,7 @@ export function isUsableBox(b: Partial<BoxEstimate>): boolean {
   return within(b.length, 6000) && within(b.width, 3000) && within(b.height, 3000) && within(b.weight, 2000)
 }
 
-function isItem(v: unknown): v is ItemType {
+export function isItem(v: unknown): v is ItemType {
   return isRecord(v) && typeof v.sku === 'string' && typeof v.name === 'string' && isUsableBox(v) &&
     typeof v.fragile === 'boolean' && typeof v.crushLimit === 'number' && Array.isArray(v.allowedOrientations) && v.allowedOrientations.length > 0
 }
