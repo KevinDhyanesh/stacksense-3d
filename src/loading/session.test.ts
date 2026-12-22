@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { getPreset, loadingSequence, pack } from '@/engine'
+import { getPreset, loadingSequence, pack, replanMisplaced, whereItStands } from '@/engine'
 import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
-import { applyMissing, confirmBox, isDone, loadSession, mayBeMissing, nextBox, planWithout, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from './session'
+import { applyMisplaced, applyMissing, confirmBox, isDone, loadSession, mayBeMissing, nextBox, partLoad, planWithout, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from './session'
 
 const ace = getPreset('tata-ace')
 const start = () => startSession({ loadName: 'bill.xlsx', space: ace, lines: SAMPLE_LOAD, plan: pack(SAMPLE_LOAD, ace) })
@@ -74,6 +74,23 @@ describe('a missing box', () => {
     while (!isDone(s)) s = report(s, mayBeMissing(s, ace))
     expect(s.order).toEqual([])
   })
+})
+
+it('locks a misplaced box where it is, through undo and a refresh', () => {
+  const s = start()
+  const id = nextBox(s)!
+  const planned = s.placements.find((p) => p.id === id)!
+  const spot = whereItStands(partLoad(s, ace), id, { x: planned.x + 300, y: planned.y + 200, on: 'floor', orientation: planned.orientation })
+  if (!('placement' in spot)) throw new Error(spot.problem)
+  const moved = applyMisplaced(s, replanMisplaced(partLoad(s, ace), spot.placement))
+  expect(moved.confirmed).toBe(1)
+  expect(moved.placements).toContainEqual(spot.placement)
+  expect(nextBox(undoLast(moved))).toBe(id)
+  for (const state of [moved, undoLast(moved)]) {
+    const storage = memory()
+    saveSession(state, storage)
+    expect(loadSession(storage)).toEqual({ session: state, lost: false })
+  }
 })
 
 describe('saved progress', () => {

@@ -2,18 +2,20 @@
  * Compares replanning approaches A (plan everything not loaded again) and C (follow the dependencies)
  * on the same seeded loads. Run with: npm run bench:replan
  */
-import { getPreset, loadingSequence, notLoaded, pack, replanFull, replanMissing, validatePlan, type Box, type ItemType, type LoadLine, type Replan } from '../src/engine'
+import { getPreset, loadingSequence, pack, replanFull, replanMisplaced, replanMisplacedFull, replanMissing, uniqueOrientations, validatePlan, whereItStands, type Box, type ItemType, type LoadLine, type PartLoad, type Placement, type Replan } from '../src/engine'
 import { createRng } from '../src/engine/random'
 import { CATALOG } from '../src/engine/sample'
 import { toBox } from '../src/engine/geometry'
 
 const LOADS = 500
-const rng = createRng(2027)
+let rng = createRng(2027)
 const vehicles = ['tata-ace', 'bada-dost', 'truck-14ft'].map(getPreset)
 
 interface Row { changed: number; lost: number; out: number; errors: number; tried: number; ms: number; used: number }
 interface Case { a: Row; c: Row; noise: number; left: number; supports: boolean; full: boolean }
 
+function collect(kind: 'missing' | 'misplaced'): Case[] {
+rng = createRng(2027)
 const cases: Case[] = []
 while (cases.length < LOADS) {
   const space = rng.pick(vehicles)
@@ -28,7 +30,8 @@ while (cases.length < LOADS) {
   const confirmed = order.slice(0, rng.int(0, order.length - 2))
   const missing = plan.placements.find((p) => p.id === order[confirmed.length])!
   const input = { placements: plan.placements, order, unplaced: plan.unplaced, confirmed, items, space, sku: missing.sku, count: 1 }
-  if (notLoaded(input) < 1) continue
+  const at = kind === 'misplaced' ? wrongPlace(input, missing.id) : null
+  if (kind === 'misplaced' && !at) continue
 
   const measure = (run: () => Replan): [Row, Replan] => {
     const start = performance.now()
@@ -37,11 +40,27 @@ while (cases.length < LOADS) {
     const v = validatePlan(r.placements, items, space)
     return [{ changed: r.changed.length, lost: r.lost.length, out: r.unplaced.length, errors: v.violations.filter((x) => x.severity === 'error').length, tried: r.tried, ms, used: v.stats.volumeUtilisation }, r]
   }
-  const [a] = measure(() => replanFull(input))
-  const [c, result] = measure(() => replanMissing(input))
+  const [a] = measure(() => (at ? replanMisplacedFull(input, at) : replanFull(input)))
+  const [c, result] = measure(() => (at ? replanMisplaced(input, at) : replanMissing(input)))
   // Control: what A changes when nothing is missing, so is not caused by the missing box.
   const noise = replanFull({ ...input, count: 0 }).changed.length
   cases.push({ a, c, noise, left: order.length - confirmed.length - 1, supports: carries(missing.id, items, plan.placements), full: result.method === 'full' })
+}
+return cases
+}
+
+/** A place where the box is safe but not planned: anywhere in the free space, as measured by hand. */
+function wrongPlace(load: PartLoad, id: string): Placement | null {
+  const planned = load.placements.find((p) => p.id === id)!
+  const item = load.items.find((i) => i.sku === planned.sku)!
+  for (let t = 0; t < 40; t++) {
+    const place = whereItStands(load, id, {
+      x: rng.int(0, load.space.length / 10) * 10, y: rng.int(0, load.space.width / 10) * 10,
+      on: rng.chance(0.5) ? 'floor' : 'boxes', orientation: rng.pick(uniqueOrientations(item)),
+    })
+    if ('placement' in place && Math.max(Math.abs(place.placement.x - planned.x), Math.abs(place.placement.y - planned.y), Math.abs(place.placement.z - planned.z)) > 100) return place.placement
+  }
+  return null
 }
 
 function carries(id: string, items: ItemType[], placements: Parameters<typeof validatePlan>[0]) {
@@ -68,7 +87,13 @@ function table(title: string, rows: Case[]) {
   console.log(`\nC left out fewer boxes than A in ${rows.filter((r) => r.c.out < r.a.out).length} cases and more in ${rows.filter((r) => r.c.out > r.a.out).length}.`)
   console.log(`C changed fewer boxes in ${rows.filter((r) => r.c.changed < r.a.changed).length}, the same in ${rows.filter((r) => r.c.changed === r.a.changed).length}, more in ${rows.filter((r) => r.c.changed > r.a.changed).length}. C fell back to A in ${rows.filter((r) => r.full).length}.`)
 }
-table('All cases', cases)
-console.log(`\nControl: with nothing missing, A changes ${mean(cases.map((c) => c.noise)).toFixed(2)} boxes on average.`)
-table('Something rested on the missing box', cases.filter((c) => c.supports))
-table('Something had to move or lost its place even with C', cases.filter((c) => touched(c.c) > 0))
+for (const kind of ['missing', 'misplaced'] as const) {
+  const cases = collect(kind)
+  console.log(`\n### ${kind === 'missing' ? 'One box is missing' : 'One box is put in the wrong place'}`)
+  table('All cases', cases)
+  if (kind === 'missing') {
+    console.log(`\nControl: with nothing missing, A changes ${mean(cases.map((c) => c.noise)).toFixed(2)} boxes on average.`)
+    table('Something rested on the missing box', cases.filter((c) => c.supports))
+  }
+  table('Something had to move or lost its place even with C', cases.filter((c) => touched(c.c) > 0))
+}

@@ -52,6 +52,7 @@ src/
     packer.ts        Greedy extreme-point packer
     sequence.ts      Order to load a plan in
     replan.ts        New plan when a box is missing
+    misplaced.ts     New plan when a box is put in the wrong place
     suggest.ts       Smallest space that takes the whole load
     random.ts        Seeded random generator (mulberry32)
     packer.test.ts   Hand-checked packer cases
@@ -66,11 +67,11 @@ src/
     review.ts              Rules of the "Check the bill" table
     store.ts               Products and wordings learned from bills (localStorage)
   loading/
-    session.ts       Confirm, lock, undo, missing boxes, saved progress
+    session.ts       Confirm, lock, undo, missing and misplaced boxes, saved progress
     describe.ts      Each loading step in words
   ui/
     BillReview.tsx   The "Check the bill" table
-    LoadingGuide.tsx, MissingPanel.tsx  The loading guide
+    LoadingGuide.tsx, MissingPanel.tsx, MisplacedPanel.tsx, PlanChanges.tsx  The loading guide
     LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
     StatsPanel.tsx   Weight, volume and balance bars
     colours.ts       Heavy / fragile / other colours (heavy = 25 kg or more)
@@ -184,14 +185,19 @@ Bill, quantities and vehicle are locked until loading is finished or stopped.
 - **Progress** is saved in this browser after every box, so a refresh carries on at the same step. It holds the
   placements themselves, so the plan cannot change under a load. Damaged progress is dropped with a message.
 
-## When a box is missing
+## When something goes wrong while loading
 
 **This box is missing** in the loading guide shows what would change before anything does: which boxes get a
 new place, what no longer fits, and what now does. Loaded boxes never move.
 
+**I put it somewhere else** asks where the box really is and shows it there in 3D. An impossible or unsafe place is
+refused with the reason. Otherwise the box is locked where it is and the rest is planned around it. For an earlier box, use
+**Undo last** first.
+
 `replanMissing` (`src/engine/replan.ts`) follows the "rests on" links up from the gap and plans again only the
-boxes that lost their support. In 500 seeded cases it changed 0.06 boxes on average, against 5.78 for planning
-everything not loaded again, with nearly the same space used. Method, results and limits: [docs/replanning.md](docs/replanning.md).
+boxes that lost their support. `replanMisplaced` (`src/engine/misplaced.ts`) also re-places what the box collides with or shuts in.
+In 500 seeded cases each, they changed 0.06 and 3.90 boxes on average, against 5.78 and 9.22 for planning everything
+not loaded again, with nearly the same space used. Method, results and limits: [docs/replanning.md](docs/replanning.md).
 Run the comparison with `npm run bench:replan`.
 
 ## Product catalog

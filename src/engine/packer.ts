@@ -261,7 +261,7 @@ export function packBoxes(boxes: PackBox[], space: SpacePreset, options: PackOpt
 }
 
 /** Allowed orientations, without duplicates that give the same box (e.g. a square base). */
-function uniqueOrientations(item: ItemType): Orientation[] {
+export function uniqueOrientations(item: ItemType): Orientation[] {
   const seen = new Set<string>()
   const out: Orientation[] = []
   for (const o of item.allowedOrientations) {

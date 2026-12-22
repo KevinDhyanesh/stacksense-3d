@@ -1,5 +1,5 @@
 import { isItem } from '@/bill/store'
-import { ALL_ORIENTATIONS, loadingSequence, notLoaded, replanMissing, skuOf, SPACE_PRESETS, validatePlan, type LoadLine, type PackResult, type MissingInput, type Placement, type Replan, type SpacePreset } from '@/engine'
+import { ALL_ORIENTATIONS, loadingSequence, notLoaded, replanMissing, skuOf, SPACE_PRESETS, validatePlan, type LoadLine, type PackResult, type MissingInput, type PartLoad, type Placement, type Replan, type SpacePreset } from '@/engine'
 
 /**
  * One truck being loaded. It holds the placements themselves, not only the bill, so nothing the
@@ -38,15 +38,15 @@ export const confirmBox = (s: LoadingSession, id: string): LoadingSession => (ne
 /** Takes back the last confirmed box. */
 export const undoLast = (s: LoadingSession): LoadingSession => (s.confirmed > 0 ? { ...s, confirmed: s.confirmed - 1 } : s)
 
+/** The session as the replanner sees it. */
+export const partLoad = ({ placements, order, unplaced, confirmed, lines }: LoadingSession, space: SpacePreset): PartLoad => ({
+  placements, order, unplaced, space, confirmed: order.slice(0, confirmed), items: lines.map((l) => l.item),
+})
+
 /** What the replanner needs to know when `count` boxes of the product being loaded are missing. */
-export function missingInput(s: LoadingSession, space: SpacePreset, count: number): MissingInput {
-  const next = nextBox(s)
-  const { placements, order, unplaced } = s
-  return {
-    placements, order, unplaced, space, count, confirmed: order.slice(0, s.confirmed), items: s.lines.map((l) => l.item),
-    sku: placements.find((p) => p.id === next)?.sku ?? '',
-  }
-}
+export const missingInput = (s: LoadingSession, space: SpacePreset, count: number): MissingInput => ({
+  ...partLoad(s, space), count, sku: s.placements.find((p) => p.id === nextBox(s))?.sku ?? '',
+})
 
 /** How many boxes of the product being loaded are still to come, so could be missing. */
 export const mayBeMissing = (s: LoadingSession, space: SpacePreset) => notLoaded(missingInput(s, space, 0))
@@ -63,6 +63,11 @@ export function applyMissing(s: LoadingSession, sku: string, count: number, { pl
     missing: [...s.missing.filter((m) => m.sku !== sku), { sku, count: before + count }],
   }
 }
+
+/** Locks the box being loaded where it really is, and goes on with the plan made around it. */
+export const applyMisplaced = (s: LoadingSession, { placements, unplaced, order, liftOver }: Replan): LoadingSession => ({
+  ...s, placements, unplaced, order, liftOver, confirmed: s.confirmed + 1,
+})
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isTexts = (v: unknown): v is string[] => Array.isArray(v) && v.every((t) => typeof t === 'string')
