@@ -6,13 +6,17 @@
  * so nobody else on the network can spend the key.
  */
 import 'dotenv/config'
+import path from 'node:path'
 import { createGemini } from './ai/gemini.ts'
 import { createApp } from './app.ts'
+import { createAuth } from './auth.ts'
 
 const port = Number(process.env.API_PORT ?? 8787)
 const key = process.env.AI_API_KEY?.trim()
 const provider = key ? createGemini(key, process.env.AI_MODEL?.trim() || undefined) : null
 
-createApp(provider).listen(port, '127.0.0.1', () => {
+const auth = createAuth(path.resolve(import.meta.dirname, '../local-data/users.json'))
+
+createApp(provider, auth).listen(port, '127.0.0.1', () => {
   console.log(`StackSense API listening on http://localhost:${port}. AI: ${provider?.name ?? 'no key, Excel bills only'}`)
 })

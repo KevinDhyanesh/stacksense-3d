@@ -3,12 +3,16 @@ import type { Server } from 'node:http'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AiError, type AiProvider } from './ai/provider.ts'
 import { createApp } from './app.ts'
+import type { Auth } from './auth.ts'
+import express from 'express'
+
+const signedIn: Auth = { router: express.Router(), requireUser: async (_req, _res, next) => next() }
 
 let server: Server | undefined
 afterEach(() => { server?.close() })
 
 async function call(provider: AiProvider | null, path: string, init?: RequestInit) {
-  server = createApp(provider).listen(0, '127.0.0.1')
+  server = createApp(provider, signedIn).listen(0, '127.0.0.1')
   await new Promise((r) => server!.once('listening', r))
   const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, init)
   return { status: res.status, body: (await res.json()) as any } // eslint-disable-line
