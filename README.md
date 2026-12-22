@@ -176,6 +176,16 @@ Bill, quantities and vehicle are locked until loading is finished or stopped.
 - **Progress** is saved in this browser after every box, so a refresh carries on at the same step. It holds the
   placements themselves, so the plan cannot change under a load. Damaged progress is dropped with a message.
 
+## When a box is missing
+
+**This box is missing** in the loading guide shows what would change before anything does: which boxes get a
+new place, what no longer fits, and what now does. Loaded boxes never move.
+
+`replanMissing` (`src/engine/replan.ts`) follows the "rests on" links up from the gap and plans again only the
+boxes that lost their support. In 500 seeded cases it changed 0.06 boxes on average, against 5.78 for planning
+everything not loaded again, with the same space used. Method, results and limits: [docs/replanning.md](docs/replanning.md).
+Run the comparison with `npm run bench:replan`.
+
 ## Product catalog
 
 `src/data/catalog.json` holds 118 real Indian SKUs (Samsung appliances, dairy and food shippers from
@@ -228,7 +238,7 @@ Each day ends with something that runs. If a day slips, cut Day 6 first.
 | 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats, product catalog ✅ |
 | 4 | Thu 25 Dec | **Bill to items** | Upload Excel or photo, AI extraction through the local API, catalog match in localStorage, flagged estimates, editable items table ✅ |
 | 5 | Fri 26 Dec | **Guided loading** | Step-by-step guide, confirm and lock each box ✅ |
-| 6 | Sat 27 Dec | **Replanning** | Missing-item disruption, full replanning (A) and dependency-aware replanning (C), changed-box count compared |
+| 6 | Sat 27 Dec | **Replanning** | Missing-item disruption, full replanning (A) and dependency-aware replanning (C), changed-box count compared ✅ |
 | 7 | Sun 28 Dec | **Polish** | Dependency graph view, demo script, dry run, backup screenshots |
 
 Assumed defaults (change if needed): one delivery stop per trip; demo bill input is Excel plus a photo.

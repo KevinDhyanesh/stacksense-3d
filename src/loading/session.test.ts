@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getPreset, loadingSequence, pack } from '@/engine'
 import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
-import { confirmBox, isDone, loadSession, nextBox, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from './session'
+import { applyMissing, confirmBox, isDone, loadSession, mayBeMissing, nextBox, planWithout, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from './session'
 
 const ace = getPreset('tata-ace')
 const start = () => startSession({ loadName: 'bill.xlsx', space: ace, lines: SAMPLE_LOAD, plan: pack(SAMPLE_LOAD, ace) })
@@ -50,12 +50,41 @@ describe('confirm and lock', () => {
   })
 })
 
+describe('a missing box', () => {
+  const report = (s: LoadingSession, count: number) => applyMissing(s, s.placements.find((p) => p.id === nextBox(s))!.sku, count, planWithout(s, ace, count))
+  it('goes on with one box fewer and keeps what is loaded', () => {
+    let s = start()
+    for (const id of s.order.slice(0, 5)) s = confirmBox(s, id)
+    const r = report(s, 1)
+    expect(r.order).toHaveLength(s.order.length - 1)
+    expect(r.order.slice(0, 5)).toEqual(s.order.slice(0, 5))
+    expect(r.confirmed).toBe(5)
+    expect(r.lines.reduce((n, l) => n + l.quantity, 0)).toBe(s.lines.reduce((n, l) => n + l.quantity, 0) - 1)
+  })
+  it('adds up reports of the same product and can be saved', () => {
+    const s = start()
+    const twice = report(report(s, 1), 1)
+    expect(twice.missing).toEqual([{ sku: s.placements.find((p) => p.id === nextBox(s))!.sku, count: 2 }])
+    const storage = memory()
+    saveSession(twice, storage)
+    expect(loadSession(storage)).toEqual({ session: twice, lost: false })
+  })
+  it('can go down to an empty load', () => {
+    let s = start()
+    while (!isDone(s)) s = report(s, mayBeMissing(s, ace))
+    expect(s.order).toEqual([])
+  })
+})
+
 describe('saved progress', () => {
   it('comes back exactly as it was', () => {
     const storage = memory()
     const s = confirmBox(start(), start().order[0])
     expect(saveSession(s, storage)).toBe(true)
     expect(loadSession(storage)).toEqual({ session: s, lost: false })
+  })
+  it('opens progress saved before missing boxes could be reported', () => {
+    expect(loadSession(savedWith((s) => ({ ...s, missing: undefined })))).toEqual({ session: start(), lost: false })
   })
   it('is cleared when loading ends', () => {
     const storage = memory()
