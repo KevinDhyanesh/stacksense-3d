@@ -197,6 +197,8 @@ from manufacturer pages or published tenders. Fragility, orientation and crush l
    *estimated size*; the size and the weight are tracked apart, so the mark goes once both were corrected. They stay upright and use the 3-ply crush rule.
 5. **Build loading plan** saves new products and confirmed wordings in this browser, so the next bill needs fewer checks.
 
+**Clear** empties the load for a fresh start and can be undone. Saved products and wordings are kept.
+
 Two sample bills are in `public/samples/`. To use another AI company, write another `AiProvider`
 (`server/ai/provider.ts`) and create it in `server/index.ts`.
 

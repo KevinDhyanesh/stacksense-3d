@@ -1,4 +1,4 @@
-import { Play, Upload } from 'lucide-react'
+import { Play, Trash2, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BILL_ACCEPT, estimateBoxes, readBill } from '@/bill/readFile'
 import { applyEstimates, buildRows, finishReview, MAX_BOXES_PER_LINE, needsEstimate, startNewProduct, type ReviewRow } from '@/bill/review'
@@ -34,6 +34,8 @@ export default function App() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [presetId, setPresetId] = useState(session?.spaceId ?? 'tata-ace')
   const [lines, setLines] = useState<LoadLine[]>(session?.lines ?? SAMPLE_LOAD)
+  /** What Clear removed, so it can be put back. */
+  const [cleared, setCleared] = useState<{ loadName: string; lines: LoadLine[] } | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [showNumbers, setShowNumbers] = useState(false)
   const space = SPACE_PRESETS.find((p) => p.id === presetId)!
@@ -127,9 +129,24 @@ export default function App() {
     setStore(done.store)
     setLines(done.lines)
     setLoadName(bill.name)
+    setCleared(null)
     setBill(null)
     suggest(done.lines)
     if (!saved) setBillError('The plan is ready, but this browser would not save the new products for next time.')
+  }
+
+  const clearLoad = () => {
+    setCleared({ loadName, lines })
+    setLines([])
+    setNote(null)
+    setBillError(null)
+  }
+
+  const undoClear = () => {
+    if (!cleared) return
+    setLoadName(cleared.loadName)
+    setLines(cleared.lines)
+    setCleared(null)
   }
 
   const suggest = (load: LoadLine[] = lines) => {
@@ -194,7 +211,16 @@ export default function App() {
           </section>
 
           <section>
-            <h2 className="mb-2 break-words text-sm font-medium">Load ({loadName})</h2>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 className="min-w-0 break-words text-sm font-medium">Load{lines.length > 0 && ` (${loadName})`}</h2>
+              <Button size="sm" variant="outline" onClick={clearLoad} disabled={lines.length === 0 || reading !== null || bill !== null}><Trash2 /> Clear</Button>
+            </div>
+            {lines.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                Nothing to load yet. Upload a bill to start.
+                {cleared && <>{' '}<button type="button" className="underline" onClick={undoClear}>Undo clear</button></>}
+              </p>
+            )}
             <table className="w-full text-xs">
               <tbody>
                 {lines.map((l) => (
@@ -225,7 +251,7 @@ export default function App() {
           <section>
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-sm font-medium">Space</h2>
-              <Button size="sm" variant="outline" onClick={() => suggest()}>Suggest smallest</Button>
+              <Button size="sm" variant="outline" onClick={() => suggest()} disabled={lines.length === 0}>Suggest smallest</Button>
             </div>
             {note && <p className="mb-2 text-xs text-blue-700">{note}</p>}
             <select
@@ -250,9 +276,11 @@ export default function App() {
             {plan.unplaced.length > 0 && (
               <p className="mt-2 text-xs text-red-600">Did not fit ({plan.unplaced.length}): {plan.unplaced.join(', ')}</p>
             )}
-            <p className={result.valid ? 'mt-3 text-sm text-green-600' : 'mt-3 text-sm text-red-600'}>
-              {result.valid ? 'Validator: plan is valid' : 'Validator: plan has errors'}
-            </p>
+            {plan.placements.length > 0 && (
+              <p className={result.valid ? 'mt-3 text-sm text-green-600' : 'mt-3 text-sm text-red-600'}>
+                {result.valid ? 'Validator: plan is valid' : 'Validator: plan has errors'}
+              </p>
+            )}
             <ul className="mt-1 space-y-1 text-xs">
               {result.violations.map((v, i) => (
                 <li key={i} className={v.severity === 'error' ? 'text-red-600' : 'text-amber-600'}>
