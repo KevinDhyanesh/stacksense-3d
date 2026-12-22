@@ -1,5 +1,5 @@
 import { isItem } from '@/bill/store'
-import { ALL_ORIENTATIONS, loadingSequence, notLoaded, replanMissing, SPACE_PRESETS, validatePlan, type LoadLine, type PackResult, type MissingInput, type Placement, type Replan, type SpacePreset } from '@/engine'
+import { ALL_ORIENTATIONS, loadingSequence, notLoaded, replanMissing, skuOf, SPACE_PRESETS, validatePlan, type LoadLine, type PackResult, type MissingInput, type Placement, type Replan, type SpacePreset } from '@/engine'
 
 /**
  * One truck being loaded. It holds the placements themselves, not only the bill, so nothing the
@@ -86,6 +86,9 @@ function check(raw: unknown): LoadingSession | null {
   const byId = new Map(placements.map((p) => [p.id, p]))
   if (order.length !== placements.length || new Set(order).size !== order.length || !order.every((id) => byId.has(id))) return null
   const items = lines.map((l) => l.item)
+  const everyBox = [...order, ...unplaced]
+  if (new Set(everyBox).size !== everyBox.length || !everyBox.every((id) => items.some((i) => i.sku === skuOf(id)))) return null
+  if (!placements.every((p) => p.sku === skuOf(p.id))) return null
   const loaded = order.slice(0, confirmed).map((id) => byId.get(id)!)
   if (!validatePlan(placements, items, space).valid || !validatePlan(loaded, items, space).valid) return null
   return { loadName, spaceId: space.id, lines, placements, unplaced, order, liftOver, confirmed, missing }

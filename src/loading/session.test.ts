@@ -101,6 +101,8 @@ describe('saved progress', () => {
     ['half a box confirmed', savedWith((s) => ({ ...s, confirmed: 1.5 }))],
     ['a box moved outside the vehicle', savedWith((s) => ({ ...s, placements: s.placements.map((p, i) => (i ? p : { ...p, x: 99999 })) }))],
     ['a position that is not a number', savedWith((s) => ({ ...s, placements: s.placements.map((p, i) => (i ? p : { ...p, x: null })) }))],
+    ['a left-out box of an unknown product', savedWith((s) => ({ ...s, unplaced: ['GONE#1'] }))],
+    ['a left-out box that is also in the load', savedWith((s) => ({ ...s, unplaced: [s.order[0]] }))],
     ['an order that repeats a box', savedWith((s) => ({ ...s, order: s.order.map(() => s.order[0]) }))],
     ['an order in which a box floats', savedWith((s) => ({ ...s, order: [...s.placements].sort((a, b) => b.z - a.z).map((p) => p.id), confirmed: 1 }))],
   ])('is dropped, and says so, when it holds %s', (_, storage) => {

@@ -1,7 +1,7 @@
 import { Check, Lock, PackageX, Undo2 } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
-import type { SpacePreset } from '@/engine'
+import { skuOf, type SpacePreset } from '@/engine'
 import { describeStep } from '@/loading/describe'
 import { isDone, mayBeMissing, nextBox, type LoadingSession } from '@/loading/session'
 import { MissingPanel } from './MissingPanel'
@@ -46,7 +46,7 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
   const itemName = (sku: string) => items.find((i) => i.sku === sku)?.name ?? sku
   const leftOut = new Map<string, number>()
   for (const box of session.unplaced) {
-    const name = items.find((i) => box.startsWith(`${i.sku}#`))?.name ?? box
+    const name = itemName(skuOf(box))
     leftOut.set(name, (leftOut.get(name) ?? 0) + 1)
   }
 
