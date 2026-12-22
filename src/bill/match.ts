@@ -60,9 +60,14 @@ function tokenise(source: string): Tokens {
   return { words, sizes, packs }
 }
 
-/** Same wording apart from case, spaces and punctuation gives the same key. */
-export function aliasKey(description: string): string {
-  return description.toLowerCase().replace(/[^\p{L}\p{M}\p{N}.]+/gu, '')
+const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}.]+/gu, '')
+
+/**
+ * Same wording apart from case, spaces and punctuation gives the same key. The item code is part of
+ * it, because one wording ("Samsung Refrigerator") can stand for several models.
+ */
+export function aliasKey(description: string, code = ''): string {
+  return squash(description) + (code && `|${squash(code)}`)
 }
 
 /** Edit distance where swapping two neighbouring letters counts as one slip. */
@@ -80,10 +85,16 @@ function editDistance(a: string, b: string): number {
 
 const shares = (a: Set<string>, b: Set<string>) => [...a].some((x) => b.has(x))
 
+/** Words that say what the product is, e.g. "ghee" for "Dairy - ghee". Only those its own name uses. */
+function kindOf(item: ItemType): string[] {
+  const name = tokenise(item.name).words
+  return [...tokenise(item.meta?.category ?? '').words].filter((w) => name.has(w))
+}
+
 /** Prepares the catalog once and returns a function that matches one bill line at a time. */
 export function createMatcher(catalog: ItemType[], aliases: Aliases): (line: BillLine) => Match {
   const bySku = new Map(catalog.map((i) => [i.sku.toLowerCase(), i]))
-  const entries = catalog.map((item) => ({ item, name: tokenise(item.name), brand: tokenise(item.meta?.brand ?? '').words }))
+  const entries = catalog.map((item) => ({ item, name: tokenise(item.name), brand: tokenise(item.meta?.brand ?? '').words, kind: kindOf(item) }))
 
   // A word found in few products says more about which product is meant than a common one.
   const uses = new Map<string, number>()
@@ -92,6 +103,8 @@ export function createMatcher(catalog: ItemType[], aliases: Aliases): (line: Bil
   const vocabulary = [...uses.keys()]
   const SIZE_WEIGHT = 2
   const PACK_WEIGHT = 1.5
+
+  const isModelNumber = (w: string) => w.length >= 7 && /\d/.test(w) && uses.get(w) === 1
 
   const correct = (word: string): string | null => {
     if (word.length < 4 || /\d/.test(word)) return null
@@ -102,7 +115,10 @@ export function createMatcher(catalog: ItemType[], aliases: Aliases): (line: Bil
   return (line) => {
     const byCode = line.code && bySku.get(line.code.toLowerCase())
     if (byCode) return { item: byCode, status: 'matched', score: 1 }
-    const remembered = bySku.get(aliases[aliasKey(line.description)]?.toLowerCase())
+    const model = squash(line.code ?? '')
+    const byModel = isModelNumber(model) && entries.find((e) => e.name.words.has(model))
+    if (byModel) return { item: byModel.item, status: 'matched', score: 1 }
+    const remembered = bySku.get(aliases[aliasKey(line.description, line.code)]?.toLowerCase())
     if (remembered) return { item: remembered, status: 'matched', score: 1 }
 
     const query = tokenise(line.description)
@@ -117,11 +133,11 @@ export function createMatcher(catalog: ItemType[], aliases: Aliases): (line: Bil
     const sum = (ws: Iterable<string>) => [...ws].reduce((s, w) => s + weight(w), 0)
     const wanted = sum(words) + (query.sizes.size ? SIZE_WEIGHT : 0) + (query.packs.size ? PACK_WEIGHT : 0)
 
-    const scored = entries.map(({ item, name, brand }) => {
+    const scored = entries.map(({ item, name, brand, kind }) => {
       const common = [...words].filter((w) => name.words.has(w) || brand.has(w))
       if (common.length === 0) return { item, score: 0, agreed: 0, sure: false }
       // A full model number settles it.
-      if (common.some((w) => w.length >= 7 && /\d/.test(w) && uses.get(w) === 1)) return { item, score: 1, agreed: Infinity, sure: true }
+      if (common.some(isModelNumber)) return { item, score: 1, agreed: Infinity, sure: true }
       const sizeAgrees = shares(query.sizes, name.sizes)
       const packAgrees = shares(query.packs, name.packs)
       const sizeClash = query.sizes.size > 0 && name.sizes.size > 0 && !sizeAgrees
@@ -130,7 +146,9 @@ export function createMatcher(catalog: ItemType[], aliases: Aliases): (line: Bil
       const offered = sum(name.words) + (name.sizes.size ? SIZE_WEIGHT : 0) + (name.packs.size ? PACK_WEIGHT : 0)
       const score = Math.min(1, agreed / (0.65 * wanted + 0.35 * offered)) * (sizeClash ? 0.7 : 1) * (packClash ? 0.85 : 1)
       const sizeUnsaid = name.sizes.size > 0 && query.sizes.size === 0
-      return { item, score, agreed, sure: !sizeClash && !packClash && !sizeUnsaid }
+      // Every billed word has to belong to this product, and the bill has to say what it is.
+      const sameThing = common.length === words.size && kind.every((w) => words.has(w))
+      return { item, score, agreed, sure: sameThing && !sizeClash && !packClash && !sizeUnsaid }
     })
     scored.sort((a, b) => b.score - a.score)
     const [best] = scored

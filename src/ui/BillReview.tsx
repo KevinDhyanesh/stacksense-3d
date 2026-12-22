@@ -14,6 +14,8 @@ export interface BillReviewProps {
   billName: string
   rows: ReviewRow[]
   catalog: ItemType[]
+  /** Something about the file the loader has to know, e.g. a sheet that was not read. */
+  warning?: string
   /** Shown while the AI is estimating sizes, or when it could not. */
   notice: string | null
   onChange: (update: (rows: ReviewRow[]) => ReviewRow[]) => void
@@ -50,7 +52,7 @@ function ProductSelect({ row, catalog, onPick }: { row: ReviewRow; catalog: Item
 }
 
 /** Table where the loader checks what was read from the bill before the plan is built. */
-export function BillReview({ billName, rows, catalog, notice, onChange, onNewProduct, onBuild, onCancel }: BillReviewProps) {
+export function BillReview({ billName, rows, catalog, warning, notice, onChange, onNewProduct, onBuild, onCancel }: BillReviewProps) {
   const update = (id: number, change: (row: ReviewRow) => ReviewRow) => onChange((all) => all.map((r) => (r.id === id ? change(r) : r)))
   const open = rows.filter((r) => rowProblem(r) !== null).length
   const total = totalBoxes(rows)
@@ -71,6 +73,7 @@ export function BillReview({ billName, rows, catalog, notice, onChange, onNewPro
           {billName}: {rows.length} {rows.length === 1 ? 'line' : 'lines'}, {total} boxes.{' '}
           {open > 0 ? `${open} ${open === 1 ? 'needs' : 'need'} your check.` : 'Everything is ready.'}
         </p>
+        {warning && <p className="mt-1 text-sm text-amber-800">{warning}</p>}
         {notice && <p className="mt-1 text-sm text-blue-700" role="status">{notice}</p>}
       </div>
 

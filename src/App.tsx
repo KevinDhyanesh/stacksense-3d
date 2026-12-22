@@ -20,7 +20,7 @@ export default function App() {
   const [store, setStore] = useState(() => loadStore())
   const catalog = useMemo(() => [...CATALOG, ...store.items], [store])
   const [loadName, setLoadName] = useState('sample dispatch')
-  const [bill, setBill] = useState<{ name: string; rows: ReviewRow[] } | null>(null)
+  const [bill, setBill] = useState<{ name: string; rows: ReviewRow[]; warning?: string } | null>(null)
   const [billNotice, setBillNotice] = useState<string | null>(null)
   const [reading, setReading] = useState<string | null>(null)
   const [billError, setBillError] = useState<string | null>(null)
@@ -63,8 +63,9 @@ export default function App() {
     setBillNotice(null)
     setReading(name)
     try {
-      const rows = buildRows(await readBill(await getFile()), catalog, store.aliases)
-      setBill({ name, rows })
+      const { lines: billed, warning } = await readBill(await getFile())
+      const rows = buildRows(billed, catalog, store.aliases)
+      setBill({ name, rows, warning })
       void estimate(rows)
     } catch (e) {
       setBillError((e as Error).message)
@@ -126,7 +127,7 @@ export default function App() {
                 if (file) void openBill(file.name, async () => file)
               }}
             />
-            <Button className="w-full" onClick={() => fileInput.current?.click()} disabled={reading !== null}>
+            <Button className="w-full" onClick={() => fileInput.current?.click()} disabled={reading !== null || bill !== null}>
               <Upload /> {reading ? 'Reading the bill...' : 'Upload a bill'}
             </Button>
             <p className="mt-2 text-xs text-muted-foreground">
@@ -134,7 +135,7 @@ export default function App() {
               {SAMPLE_BILLS.map((s, i) => (
                 <span key={s.url}>
                   {i > 0 && ', '}
-                  <button type="button" className="underline disabled:opacity-50" disabled={reading !== null} onClick={() => void openSample(s.url)}>{s.label}</button>
+                  <button type="button" className="underline disabled:opacity-50" disabled={reading !== null || bill !== null} onClick={() => void openSample(s.url)}>{s.label}</button>
                 </span>
               ))}
             </p>
@@ -217,6 +218,7 @@ export default function App() {
               billName={bill.name}
               rows={bill.rows}
               catalog={catalog}
+              warning={bill.warning}
               notice={billNotice}
               onChange={(change) => setBill((b) => b && { ...b, rows: change(b.rows) })}
               onNewProduct={(row) => void estimate([startNewProduct(row)])}

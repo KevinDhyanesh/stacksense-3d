@@ -5,12 +5,13 @@ const memory = (initial: Record<string, string> = {}) => {
   const data = { ...initial }
   return { data, getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => { data[k] = v } }
 }
+const MEASURED = { dims: 'measured', weight: 'measured' } as const
 const draft = { name: 'Plastic chair', length: 600, width: 550, height: 900, weight: 4, fragile: false }
 
 describe('catalog store', () => {
   it('gives back what was saved', () => {
     const s = memory()
-    const store = { items: [makeItem(draft, 'measured', [])], aliases: { plasticchair: 'USR-PLASTIC-CHAIR' } }
+    const store = { items: [makeItem(draft, MEASURED, [])], aliases: { plasticchair: 'USR-PLASTIC-CHAIR' } }
     expect(saveStore(store, s)).toBe(true)
     expect(loadStore(s)).toEqual(store)
   })
@@ -18,7 +19,7 @@ describe('catalog store', () => {
     expect(loadStore(memory({ [STORE_KEY]: bad }))).toEqual(EMPTY_STORE)
   })
   it('drops saved items that are not usable boxes', () => {
-    const good = makeItem(draft, 'measured', [])
+    const good = makeItem(draft, MEASURED, [])
     const s = memory({ [STORE_KEY]: JSON.stringify({ items: [good, { ...good, length: -5 }, { sku: 'x' }, null], aliases: { a: 'b', c: 4 } }) })
     expect(loadStore(s)).toEqual({ items: [good], aliases: { a: 'b' } })
   })
@@ -31,17 +32,17 @@ describe('catalog store', () => {
 
 describe('makeItem', () => {
   it('makes an upright item with the 3-ply crush rule', () => {
-    const item = makeItem(draft, 'measured', [])
+    const item = makeItem(draft, MEASURED, [])
     expect(item).toMatchObject({ sku: 'USR-PLASTIC-CHAIR', allowedOrientations: ['LWH', 'WLH'], estimated: false, crushLimit: crushLimitFor(600, 550) })
   })
   it('keeps the estimate flag on numbers nobody measured', () => {
-    expect(makeItem(draft, 'ai-estimate', []).estimated).toBe(true)
+    expect(makeItem(draft, { dims: 'measured', weight: 'ai-estimate' }, []).estimated).toBe(true)
   })
   it('never reuses a SKU', () => {
-    expect(makeItem(draft, 'measured', ['USR-PLASTIC-CHAIR', 'USR-PLASTIC-CHAIR-2']).sku).toBe('USR-PLASTIC-CHAIR-3')
+    expect(makeItem(draft, MEASURED, ['USR-PLASTIC-CHAIR', 'USR-PLASTIC-CHAIR-2']).sku).toBe('USR-PLASTIC-CHAIR-3')
   })
   it('still makes a SKU when the name has no Latin letters', () => {
-    expect(makeItem({ ...draft, name: 'நெய்' }, 'measured', []).sku).toBe('USR-ITEM')
+    expect(makeItem({ ...draft, name: 'நெய்' }, MEASURED, []).sku).toBe('USR-ITEM')
   })
 })
 

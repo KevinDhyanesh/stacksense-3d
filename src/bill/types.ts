@@ -7,6 +7,10 @@ export interface BillLine {
   unit?: string
   /** Item code or SKU, when the bill has one. */
   code?: string
+  /** Set when the bill has a pieces column next to the cases column. */
+  alsoPieces?: number
+  /** Why the quantity cannot be trusted as read, e.g. "10+2". The loader must check the count. */
+  doubt?: string
 }
 
 /** Carton size and weight guessed by the AI for a product the catalog does not know (mm, kg). */

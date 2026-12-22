@@ -4,50 +4,61 @@ export type Cell = string | number | boolean | Date | null | undefined
 
 const text = (c: Cell) => (c == null ? '' : String(c).replace(/\s+/g, ' ').trim())
 
-const PRODUCT = /\b(description|particulars?|product|item(?! ?(code|no))|goods|material|commodity)\b/i
+const PRODUCT = /\b(descriptions?|particulars?|products?|items?(?! ?(code|no))|goods|materials?|commodit(y|ies)|name)\b/i
 const QUANTITY = /\b(qty|quantity|nos|pcs|pieces)\b/i
-const CASES = /\b(cases?|cartons?|ctns?|box(es)?|bags?)\b/i
-const UNIT = /^(unit|uom|units|per|pack(ing)? ?unit)$/i
-const CODE = /\b(sku|(item|product|material) ?(code|no\.?))\b/i
-const NOT_QUANTITY = /\b(rate|price|amount|value|mrp|size|weight)\b/i
+/** A column that counts cases. "Case Qty" is left out because it often means pieces in a case. */
+const CASES = /^((no|number)s?\.? of |total )?(cases?|cartons?|ctns?|box(es)?|bags?)$|^(qty|quantity) ?[([-] ?(cases?|cartons?|ctns?|box(es)?|bags?)\b/i
+/** "Pcs per Box", "Case Pack", "Pcs/Case", "Qty in Box": how much one case holds, not how many were sold. */
+const PACK_SIZE = /\bper\b|\bin\b|\bpack(ing)?\b|\/ ?(case|box|ctn|carton|bag)|\b(case|box|ctn|carton|bag) ?(qty|quantity|size)\b/i
+const PIECES = /\b(pcs|pieces|loose)\b/i
+const UNIT = /^(uqc|uom|units?|per|pack(ing)? ?(unit|type)|unit ?(of measure(ment)?|type|name)|(qty|quantity)\.? ?unit)$/i
+const CODE = /\b(sku|model|(item|product|material) ?(code|no\.?))\b/i
+const NOT_QUANTITY = /\b(rate|price|amount|value|mrp|size|weight)\b|\d/i
 
 /** Rows that are money, not goods. The whole cell has to read like one, so "Colgate Total" stays. */
 const CHARGE =
-  /^((sub|grand|net|bill|invoice)[ -]?)?total\b(?! \w)|^(total|net|taxable) (amount|value|qty|quantity|payable|boxes|cases)\b|^(add:? ?)?[csiu]t?gst\b|^(gst|tax|cess|vat)\b|^(freight|loading|unloading|packing|delivery|transport(ation)?)( (and|&) \w+)?( charges?)?$|^(less:? ?)?(trade |cash )?discount( ?@.*| ?\d.*)?$|^round(ed|ing)? ?off$|^amount in words/i
+  /^((sub|grand|net|bill|invoice|gross|g\.?)[ -]?)?total\b(?! \w)|^(total|net|taxable) (amount|value|qty|quantity|payable|boxes|cases)\b|^((add|output|input):? ?)?[csiu]t?gst\b|^(gst|tax|cess|vat|tcs|tds)( ?@.*| ?\(?[\d.]+ ?%.*| amount| total)?$|^(freight|loading|unloading|packing|delivery|transport(ation)?|hamali|cartage)( (and|&) \w+)?( charges?)?$|^(less:? ?)?(trade |cash )?discount( ?@.*| ?\d.*)?$|^(round(ed|ing)? ?-?off|r\/off)\b|^amount in words/i
 
 interface Columns {
   product: number
   quantity: number
   unit: number
   code: number
+  /** A pieces column beside the cases column, or -1. */
+  pieces: number
   /** Unit named by the quantity header itself, e.g. "Cases" or "Qty (Pcs)". */
   headerUnit?: string
+  countsCases: boolean
 }
 
 function findColumns(row: Cell[]): Columns | null {
   const heads = row.map(text)
   const product = heads.findIndex((h) => PRODUCT.test(h) && !CODE.test(h))
   if (product < 0) return null
-  const usable = (h: string, i: number) => i !== product && !NOT_QUANTITY.test(h)
-  let quantity = heads.findIndex((h, i) => usable(h, i) && CASES.test(h))
-  if (quantity < 0) quantity = heads.findIndex((h, i) => usable(h, i) && QUANTITY.test(h))
+  const find = (test: (h: string) => boolean) => heads.findIndex((h, i) => i !== product && !NOT_QUANTITY.test(h) && !UNIT.test(h) && test(h))
+  const cases = find((h) => CASES.test(h))
+  let quantity = cases
+  if (quantity < 0) quantity = find((h) => QUANTITY.test(h) && !PACK_SIZE.test(h))
+  if (quantity < 0) quantity = find((h) => QUANTITY.test(h))
   if (quantity < 0) return null
-  const headerUnit = heads[quantity].match(CASES)?.[0] ?? heads[quantity].match(/\b(pcs|pieces|nos|kgs?|ltrs?)\b/i)?.[0]
   return {
     product,
     quantity,
     unit: heads.findIndex((h) => UNIT.test(h)),
     code: heads.findIndex((h) => CODE.test(h) && !/hsn|sac/i.test(h)),
-    headerUnit,
+    pieces: cases < 0 ? -1 : find((h) => PIECES.test(h) && !PACK_SIZE.test(h)),
+    headerUnit: heads[quantity].match(/\b(cases?|cartons?|ctns?|box(es)?|bags?|pcs|pieces|nos|doz(en)?|kgs?|ltrs?)\b/i)?.[0],
+    countsCases: cases >= 0,
   }
 }
 
-/** Splits "1,200 KGS" into 1200 and "KGS". */
-function readQuantity(cell: Cell): { quantity: number; unit?: string } {
+/** Splits "1,200 KGS" into 1200 and "KGS". Anything left over, as in "10+2", makes the quantity doubtful. */
+function readQuantity(cell: Cell): { quantity: number; unit?: string; doubt?: string } {
   if (typeof cell === 'number') return { quantity: cell }
-  const m = text(cell).match(/^(-?[\d,]*\.?\d+)\s*([a-z.]*)/i)
-  if (!m) return { quantity: 0 }
-  return { quantity: Number(m[1].replaceAll(',', '')), unit: m[2] || undefined }
+  const written = text(cell)
+  const m = written.match(/^(-?[\d,]*\.?\d+)\s*([a-z.]*)\s*(.*)$/i)
+  if (!m) return { quantity: 0, ...(written && { doubt: `Billed "${written}"` }) }
+  return { quantity: Number(m[1].replaceAll(',', '')), unit: m[2] || undefined, ...(m[3] && { doubt: `Billed "${written}"` }) }
 }
 
 /**
@@ -64,12 +75,14 @@ export function rowsToBillLines(rows: Cell[][]): BillLine[] {
   const lines: BillLine[] = []
   for (const row of rows.slice(start)) {
     const description = text(row[columns.product])
-    // Some bills print "Total" in the serial-number column instead.
-    if (!description || row.some((c) => CHARGE.test(text(c)))) continue
-    const { quantity, unit: inCell } = readQuantity(row[columns.quantity])
-    const unit = inCell || columns.headerUnit || (columns.unit >= 0 ? text(row[columns.unit]) : '')
+    // Some bills print "Total" in the serial-number column instead of the product column.
+    if (!description || row.slice(0, columns.product + 1).some((c) => CHARGE.test(text(c)))) continue
+    const { quantity, unit: inCell, doubt } = readQuantity(row[columns.quantity])
+    const inColumn = columns.unit >= 0 ? text(row[columns.unit]) : ''
+    const unit = inCell || (columns.countsCases ? columns.headerUnit : inColumn || columns.headerUnit)
     const code = columns.code >= 0 ? text(row[columns.code]) : ''
-    lines.push({ description, quantity, ...(unit && { unit }), ...(code && { code }) })
+    const alsoPieces = columns.pieces >= 0 ? readQuantity(row[columns.pieces]).quantity : 0
+    lines.push({ description, quantity, ...(unit && { unit }), ...(code && { code }), ...(alsoPieces && { alsoPieces }), ...(doubt && { doubt }) })
   }
   return lines
 }

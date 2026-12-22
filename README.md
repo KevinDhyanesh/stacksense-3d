@@ -16,7 +16,7 @@ In PowerShell:
 git clone https://github.com/KevinDhyanesh/stacksense-3d.git
 cd stacksense-3d
 npm install
-copy .env.example .env      # optional until Batch 4 (AI bill reading)
+copy .env.example .env      # add your Gemini key here for photo and PDF bills (Excel works without it)
 npm run dev
 ```
 
@@ -175,12 +175,12 @@ from manufacturer pages or published tenders. Fragility, orientation and crush l
    heading row with a product and a quantity column; tax, freight and total rows are skipped. Photos and PDFs are
    sent to Google Gemini by the local API, which needs `AI_API_KEY` in `.env`.
 2. **Matching.** An exact SKU or a wording you confirmed before wins. Otherwise the words, size and case pack are
-   compared with every product, and rare words count for more. A different size, an unknown brand or two equally
+   compared with every product, and rare words count for more. A different size, a word the product does not have or two equally
    good products always asks for your check.
 3. **Boxes.** Cases count as boxes. Pieces, kg and litres are divided by the case pack ("64 PCS" of 32 is 2 boxes).
-   "Nos" on case goods asks, because it can mean either.
+   "Nos", "tin", "bag" or no unit on case goods asks, because it can mean either.
 4. **New products** get an AI size estimate, or you type the size. An estimate you accept unchanged stays marked
-   *estimated size*; correcting a number clears the mark. They stay upright and use the 3-ply crush rule.
+   *estimated size*; the size and the weight are tracked apart, so the mark goes once both were corrected. They stay upright and use the 3-ply crush rule.
 5. **Build loading plan** saves new products and confirmed wordings in this browser, so the next bill needs fewer checks.
 
 Two sample bills are in `public/samples/`. To use another AI company, write another `AiProvider`

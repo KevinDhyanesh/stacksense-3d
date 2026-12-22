@@ -63,10 +63,10 @@ export function crushLimitFor(length: number, width: number): number {
   return Math.round((5.87 * 3500 * Math.sqrt(0.003 * perimeter)) / 9.81 / 4)
 }
 
-export type SizeSource = 'measured' | 'ai-estimate'
+export type NumberSource = 'measured' | 'ai-estimate'
 
 /** Builds a catalog item for a product that came from a bill. Always upright, since nothing says it may be tipped. */
-export function makeItem(box: BoxEstimate & { name: string }, source: SizeSource, takenSkus: string[], sku?: string): ItemType {
+export function makeItem(box: BoxEstimate & { name: string }, source: { dims: NumberSource; weight: NumberSource }, takenSkus: string[], sku?: string): ItemType {
   const slug = box.name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32).replace(/-$/, '') || 'ITEM'
   let unique = sku ?? `USR-${slug}`
   for (let n = 2; !sku && takenSkus.includes(unique); n++) unique = `USR-${slug}-${n}`
@@ -80,7 +80,7 @@ export function makeItem(box: BoxEstimate & { name: string }, source: SizeSource
     fragile: box.fragile,
     crushLimit: crushLimitFor(box.length, box.width),
     allowedOrientations: [...UPRIGHT_ORIENTATIONS],
-    estimated: source === 'ai-estimate',
-    meta: { category: 'Added from a bill', dims: source, weight: source },
+    estimated: source.dims === 'ai-estimate' || source.weight === 'ai-estimate',
+    meta: { category: 'Added from a bill', dims: source.dims, weight: source.weight },
   }
 }
