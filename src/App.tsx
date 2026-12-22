@@ -1,12 +1,30 @@
-import { useMemo, useState } from 'react'
+import { Upload } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { BILL_ACCEPT, estimateBoxes, readBill } from '@/bill/readFile'
+import { applyEstimates, buildRows, finishReview, MAX_BOXES_PER_LINE, needsEstimate, startNewProduct, type ReviewRow } from '@/bill/review'
+import { loadStore, saveStore } from '@/bill/store'
 import { Button } from '@/components/ui/button'
 import { SPACE_PRESETS, pack, suggestSmallestSpace, validatePlan, type LoadLine } from '@/engine'
 import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
+import { BillReview } from '@/ui/BillReview'
 import { COLOURS, HEAVY_KG } from '@/ui/colours'
 import { LoadScene } from '@/ui/LoadScene'
 import { StatsPanel } from '@/ui/StatsPanel'
 
+const SAMPLE_BILLS = [
+  { label: 'Excel', url: '/samples/dispatch-bill.xlsx' },
+  { label: 'photo', url: '/samples/dispatch-bill.jpg' },
+]
+
 export default function App() {
+  const [store, setStore] = useState(() => loadStore())
+  const catalog = useMemo(() => [...CATALOG, ...store.items], [store])
+  const [loadName, setLoadName] = useState('sample dispatch')
+  const [bill, setBill] = useState<{ name: string; rows: ReviewRow[]; warning?: string } | null>(null)
+  const [billNotice, setBillNotice] = useState<string | null>(null)
+  const [reading, setReading] = useState<string | null>(null)
+  const [billError, setBillError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [presetId, setPresetId] = useState('tata-ace')
   const [lines, setLines] = useState<LoadLine[]>(SAMPLE_LOAD)
   const [note, setNote] = useState<string | null>(null)
@@ -14,7 +32,7 @@ export default function App() {
   const space = SPACE_PRESETS.find((p) => p.id === presetId)!
 
   const plan = useMemo(() => pack(lines, space), [lines, space])
-  const result = useMemo(() => validatePlan(plan.placements, CATALOG, space), [plan, space])
+  const result = useMemo(() => validatePlan(plan.placements, catalog, space), [plan, catalog, space])
   const totalBoxes = lines.reduce((s, l) => s + l.quantity, 0)
 
   // Step slider: how many boxes (in loading order) to show. Shows all boxes again whenever the plan changes.
@@ -24,11 +42,61 @@ export default function App() {
 
   const setQty = (sku: string, quantity: number) => {
     setNote(null)
-    setLines((ls) => ls.map((l) => (l.item.sku === sku ? { ...l, quantity: Math.max(0, Math.min(99, quantity || 0)) } : l)))
+    setLines((ls) => ls.map((l) => (l.item.sku === sku ? { ...l, quantity: Math.max(0, Math.min(MAX_BOXES_PER_LINE, Math.floor(quantity) || 0)) } : l)))
   }
 
-  const suggest = () => {
-    const s = suggestSmallestSpace(lines, { kind: 'vehicle' })
+  const estimate = async (rows: ReviewRow[]) => {
+    const names = rows.filter(needsEstimate).map((r) => r.line.description)
+    if (names.length === 0) return
+    setBillNotice('Estimating the size of new products...')
+    try {
+      const estimates = await estimateBoxes(names)
+      setBill((b) => b && { ...b, rows: applyEstimates(b.rows, estimates) })
+      setBillNotice(null)
+    } catch (e) {
+      setBillNotice((e as Error).message)
+    }
+  }
+
+  const openBill = async (name: string, getFile: () => Promise<File>) => {
+    setBillError(null)
+    setBillNotice(null)
+    setReading(name)
+    try {
+      const { lines: billed, warning } = await readBill(await getFile())
+      const rows = buildRows(billed, catalog, store.aliases)
+      setBill({ name, rows, warning })
+      void estimate(rows)
+    } catch (e) {
+      setBillError((e as Error).message)
+    } finally {
+      setReading(null)
+    }
+  }
+
+  const openSample = (url: string) => {
+    const name = url.split('/').pop()!
+    return openBill(name, async () => {
+      const response = await fetch(url)
+      if (!response.ok) throw new Error('The sample bill could not be loaded.')
+      return new File([await response.blob()], name)
+    })
+  }
+
+  const buildFromBill = () => {
+    if (!bill) return
+    const done = finishReview(bill.rows, store, CATALOG)
+    const saved = saveStore(done.store)
+    setStore(done.store)
+    setLines(done.lines)
+    setLoadName(bill.name)
+    setBill(null)
+    suggest(done.lines)
+    if (!saved) setBillError('The plan is ready, but this browser would not save the new products for next time.')
+  }
+
+  const suggest = (load: LoadLine[] = lines) => {
+    const s = suggestSmallestSpace(load, { kind: 'vehicle' })
     if (s) {
       setPresetId(s.space.id)
       setNote(`Smallest vehicle that takes everything: ${s.space.name}.`)
@@ -39,14 +107,46 @@ export default function App() {
 
   return (
     <div className="flex h-screen flex-col">
-      <header className="border-b px-6 py-3">
-        <h1 className="text-lg font-semibold">StackSense 3D</h1>
-        <p className="text-sm text-muted-foreground">Bill to a safer, space-efficient 3D loading plan. Day 3 build: 118-SKU catalog, packer, validator, 3D view.</p>
+      <header className="flex items-center gap-3 border-b px-6 py-3">
+        <img src="/logo.svg" alt="" className="size-10 shrink-0" />
+        <div>
+          <h1 className="text-lg font-semibold">StackSense 3D</h1>
+          <p className="text-sm text-muted-foreground">Bill to a safer, space-efficient 3D loading plan. Upload a bill, check the items, see the plan.</p>
+        </div>
       </header>
       <main className="grid min-h-0 flex-1 grid-cols-[360px_1fr]">
         <aside className="space-y-6 overflow-y-auto border-r p-4">
           <section>
-            <h2 className="mb-2 text-sm font-medium">Load (sample dispatch)</h2>
+            <h2 className="mb-2 text-sm font-medium">Bill</h2>
+            <input
+              ref={fileInput}
+              type="file"
+              accept={BILL_ACCEPT}
+              className="hidden"
+              aria-label="Bill file"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = '' // so the same file can be chosen again
+                if (file) void openBill(file.name, async () => file)
+              }}
+            />
+            <Button className="w-full" onClick={() => fileInput.current?.click()} disabled={reading !== null || bill !== null}>
+              <Upload /> {reading ? 'Reading the bill...' : 'Upload a bill'}
+            </Button>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Excel, CSV, PDF or photo. Or try a sample:{' '}
+              {SAMPLE_BILLS.map((s, i) => (
+                <span key={s.url}>
+                  {i > 0 && ', '}
+                  <button type="button" className="underline disabled:opacity-50" disabled={reading !== null || bill !== null} onClick={() => void openSample(s.url)}>{s.label}</button>
+                </span>
+              ))}
+            </p>
+            {billError && <p className="mt-2 text-xs text-red-600" role="alert">{billError}</p>}
+          </section>
+
+          <section>
+            <h2 className="mb-2 break-words text-sm font-medium">Load ({loadName})</h2>
             <table className="w-full text-xs">
               <tbody>
                 {lines.map((l) => (
@@ -55,12 +155,13 @@ export default function App() {
                       {l.item.name}
                       <span className="ml-1 text-muted-foreground">{l.item.weight} kg</span>
                       {l.item.fragile && <span className="ml-1 text-amber-600">fragile</span>}
+                      {l.item.estimated && <span className="ml-1 text-amber-700">estimated size</span>}
                     </td>
                     <td className="w-14">
                       <input
                         type="number"
                         min={0}
-                        max={99}
+                        max={MAX_BOXES_PER_LINE}
                         value={l.quantity}
                         onChange={(e) => setQty(l.item.sku, Number(e.target.value))}
                         className="w-14 rounded border px-1 py-0.5 text-right"
@@ -76,7 +177,7 @@ export default function App() {
           <section>
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-sm font-medium">Space</h2>
-              <Button size="sm" variant="outline" onClick={suggest}>Suggest smallest</Button>
+              <Button size="sm" variant="outline" onClick={() => suggest()}>Suggest smallest</Button>
             </div>
             {note && <p className="mb-2 text-xs text-blue-700">{note}</p>}
             <select
@@ -115,16 +216,32 @@ export default function App() {
         </aside>
 
         <div className="relative min-h-0">
-          <LoadScene
-            space={space}
-            placements={plan.placements}
-            catalog={CATALOG}
-            order={plan.order}
-            visibleCount={visible}
-            loadOnTop={result.stats.loadOnTop}
-            showNumbers={showNumbers}
-            centreOfGravity={result.stats.centreOfGravity}
-          />
+          {bill && (
+            <BillReview
+              billName={bill.name}
+              rows={bill.rows}
+              catalog={catalog}
+              warning={bill.warning}
+              notice={billNotice}
+              onChange={(change) => setBill((b) => b && { ...b, rows: change(b.rows) })}
+              onNewProduct={(row) => void estimate([startNewProduct(row)])}
+              onBuild={buildFromBill}
+              onCancel={() => setBill(null)}
+            />
+          )}
+          {/* isolate: the 3D labels set a huge z-index and would show through the bill table. */}
+          <div className="absolute inset-0 isolate">
+            <LoadScene
+              space={space}
+              placements={plan.placements}
+              catalog={catalog}
+              order={plan.order}
+              visibleCount={visible}
+              loadOnTop={result.stats.loadOnTop}
+              showNumbers={showNumbers}
+              centreOfGravity={result.stats.centreOfGravity}
+            />
+          </div>
           <div className="absolute left-3 top-3 rounded-md border bg-white/90 p-2 text-xs shadow-sm">
             <div className="flex items-center gap-3">
               <span><span style={{ color: COLOURS.heavy }}>■</span> heavy (≥ {HEAVY_KG} kg)</span>
