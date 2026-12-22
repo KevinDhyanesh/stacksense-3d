@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { CATALOG } from '@/engine/sample'
+import { boxesFor } from './boxes'
+
+const item = (sku: string) => CATALOG.find((i) => i.sku === sku)!
+const count = (quantity: number, unit: string | undefined, sku: string) => {
+  const r = boxesFor({ description: '', quantity, unit }, item(sku))
+  return [r.boxes, r.sure]
+}
+
+describe('boxesFor', () => {
+  it.each(['CTN', 'Cases', 'box', 'Bags', 'TIN', undefined])('counts %s as boxes', (unit) => {
+    expect(count(6, unit, 'DRY-UHT-1Lx12')).toEqual([6, true])
+  })
+  it('divides pieces by the case pack', () => {
+    expect(count(96, 'PCS', 'DRY-GHEE-1Lx16')).toEqual([6, true])
+  })
+  it('rounds a part case up and asks for a check', () => {
+    expect(count(100, 'pcs', 'DRY-GHEE-1Lx16')).toEqual([7, false])
+  })
+  it('reads the pack count of glass cases', () => {
+    expect(count(48, 'btl', 'DRY-SFM-GLASS6x4')).toEqual([2, true])
+  })
+  it('turns kilograms and quintals into bags', () => {
+    expect(count(200, 'KGS', 'BLK-GRAIN-JUTE50')).toEqual([4, true])
+    expect(count(2, 'Qtl', 'BLK-GRAIN-JUTE50')).toEqual([4, true])
+  })
+  it('turns kilograms into cases of 30 x 500 g', () => {
+    expect(count(30, 'kg', 'DRY-BUTTER-TBL500x30')).toEqual([2, true])
+  })
+  it('turns litres into tins and cases', () => {
+    expect(count(60, 'Ltr', 'BLK-OIL-TIN15L')).toEqual([4, true])
+    expect(count(24, 'L', 'DRY-UHT-1Lx12')).toEqual([2, true])
+  })
+  it('counts "Nos" as boxes for one-unit items but asks for a check on case goods', () => {
+    expect(count(2, 'Nos', 'APP-MWO-SOLO23')).toEqual([2, true])
+    expect(count(2, 'Nos.', 'DRY-UHT-1Lx12')).toEqual([2, false])
+  })
+  it('asks for a check when the unit cannot be converted', () => {
+    expect(count(10, 'kg', 'GEN-5PLY-12x12x12')).toEqual([10, false])
+    expect(count(10, 'DOZ', 'DRY-UHT-1Lx12')).toEqual([10, true])
+    expect(count(3, 'bundle', 'DRY-UHT-1Lx12')).toEqual([3, false])
+  })
+  it('asks for a check on zero, negative or fractional box counts', () => {
+    expect(count(0, 'CTN', 'DRY-UHT-1Lx12')).toEqual([0, false])
+    expect(count(-2, 'CTN', 'DRY-UHT-1Lx12')).toEqual([0, false])
+    expect(count(2.5, 'CTN', 'DRY-UHT-1Lx12')).toEqual([3, false])
+  })
+})
