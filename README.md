@@ -171,7 +171,8 @@ Bill, quantities and vehicle are locked until loading is finished or stopped.
 
 - **Loading order** (`src/engine/sequence.ts`). A box comes after everything it rests on, and before any box
   that would stand between its place and the door. After that, front to door, bottom to top, left to right.
-  In 500 seeded loads no box was ever blocked, and every part-load tested passed the validator.
+  A pallet is open on every side, so there only the first rule applies.
+  In 500 seeded loads across every preset no box was blocked, and the load passed the validator after every single box.
 - **Progress** is saved in this browser after every box, so a refresh carries on at the same step. It holds the
   placements themselves, so the plan cannot change under a load. Damaged progress is dropped with a message.
 

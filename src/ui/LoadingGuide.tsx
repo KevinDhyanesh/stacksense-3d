@@ -1,12 +1,17 @@
 import { Check, Lock, Undo2 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import type { SpacePreset } from '@/engine'
 import { describeStep } from '@/loading/describe'
 import { isDone, nextBox, type LoadingSession } from '@/loading/session'
 
-/** A second press this soon is a double click or a held key, not a second box. */
+/** A second press this soon is a double click, not a second box. */
 const REPEAT_MS = 700
+
+const FACING = { vehicle: 'cab', container: 'end wall', pallet: 'back edge' }
+
+/** Holding Enter must not press the button again and again. */
+const ignoreHeldKey = (e: KeyboardEvent) => { if (e.repeat) e.preventDefault() }
 
 interface LoadingGuideProps {
   session: LoadingSession
@@ -39,11 +44,11 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onEnd }
     leftOut.set(name, (leftOut.get(name) ?? 0) + 1)
   }
 
-  const confirm = (time: number) => {
-    if (id === null || time - lastPress.current < REPEAT_MS) return
+  const press = (time: number, action: () => void) => {
+    if (time - lastPress.current < REPEAT_MS) return
     lastPress.current = time
     setStopping(false)
-    onConfirm(id)
+    action()
   }
 
   return (
@@ -53,7 +58,7 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onEnd }
         <div className="mt-2 h-2 rounded bg-muted" role="progressbar" aria-label="Boxes loaded" aria-valuemin={0} aria-valuemax={total} aria-valuenow={session.confirmed}>
           <div className="h-2 rounded bg-green-600" style={{ width: `${(session.confirmed / total) * 100}%` }} />
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">{session.confirmed} of {total} boxes loaded{space.kind !== 'pallet' && `. Left and right are as you face the ${space.kind === 'vehicle' ? 'cab' : 'end wall'}.`}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{session.confirmed} of {total} boxes loaded. Left and right are as you face the {FACING[space.kind]}.</p>
       </div>
 
       {!saved && <p className="text-xs text-red-600" role="alert">This browser is not saving your progress. Keep this page open until loading is done.</p>}
@@ -89,9 +94,10 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onEnd }
         )}
       </div>
 
-      {isDone(session)
-        ? <Button size="lg" onClick={onEnd}><Check /> Finish loading</Button>
-        : <Button size="lg" onClick={(e) => confirm(e.timeStamp)}><Check /> {after ? 'Placed, next box' : 'Placed, last box'}</Button>}
+      {/* Different keys, so a press meant for the last box cannot land on Finish. */}
+      {id === null
+        ? <Button key="finish" size="lg" onKeyDown={ignoreHeldKey} onClick={(e) => press(e.timeStamp, onEnd)}><Check /> Finish loading</Button>
+        : <Button key="placed" size="lg" onKeyDown={ignoreHeldKey} onClick={(e) => press(e.timeStamp, () => onConfirm(id))}><Check /> {after ? 'Placed, next box' : 'Placed, last box'}</Button>}
       <Button variant="outline" onClick={onUndo} disabled={session.confirmed === 0}><Undo2 /> Undo last</Button>
 
       {after && <p className="text-xs text-muted-foreground">Next: {after.name}, {after.weight}</p>}
