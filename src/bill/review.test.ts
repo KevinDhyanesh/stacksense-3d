@@ -50,7 +50,7 @@ describe('decisions', () => {
     expect(rowProblem(chosen)).toBeNull()
   })
   it('will not accept zero, fractional or huge counts', () => {
-    const [row] = buildRows([{ description: UHT, quantity: 0 }], CATALOG, {})
+    const [row] = buildRows([{ description: UHT, quantity: 0, unit: 'CTN' }], CATALOG, {})
     expect(rowProblem(confirmRow(row))).toMatch(/number of boxes/)
     expect(rowProblem(setBoxes(row, 1.5))).toMatch(/number of boxes/)
     expect(rowProblem(setBoxes(row, 100000))).toMatch(/number of boxes/)
@@ -58,7 +58,7 @@ describe('decisions', () => {
 })
 
 describe('new products', () => {
-  const [fresh] = buildRows([{ description: 'Plastic chair', quantity: 2 }], CATALOG, {})
+  const [fresh] = buildRows([{ description: 'Plastic chair', quantity: 2, unit: 'CTN' }], CATALOG, {})
 
   it('needs a size, then a confirmation', () => {
     expect(needsEstimate(fresh)).toBe(true)
@@ -72,30 +72,44 @@ describe('new products', () => {
     const typed = editDraft(fresh, { length: 700 })
     expect(applyEstimates([typed], { 'Plastic chair': chair })[0].draft?.length).toBe(700)
   })
-  it('stays flagged as an estimate when accepted unchanged, and not once corrected', () => {
+  it('stays flagged as an estimate when accepted unchanged, or while either number is still a guess', () => {
     const [filled] = applyEstimates([fresh], { 'Plastic chair': chair })
-    expect(finishReview([confirmRow(filled)], EMPTY_STORE, CATALOG).lines[0].item.estimated).toBe(true)
-    const corrected = confirmRow(editDraft(filled, { weight: 5 }))
-    expect(finishReview([corrected], EMPTY_STORE, CATALOG).lines[0].item).toMatchObject({ weight: 5, estimated: false })
+    const saved = (row: typeof filled) => finishReview([confirmRow(row)], EMPTY_STORE, CATALOG).lines[0].item
+    expect(saved(filled).estimated).toBe(true)
+    expect(saved(editDraft(filled, { weight: 5 }))).toMatchObject({ weight: 5, estimated: true, meta: { dims: 'ai-estimate', weight: 'measured' } })
+    expect(saved(editDraft(editDraft(filled, { weight: 5 }), { height: 850 })).estimated).toBe(false)
+  })
+  it('asks about the count too when that is doubtful', () => {
+    const rows = buildRows([{ description: 'Zandu Balm', quantity: 240, unit: 'PCS' }, { description: 'Amul Butter 500 g x 20', quantity: 240, unit: 'NOS' }], CATALOG, {})
+    const [balm, butter] = applyEstimates(rows, { 'Zandu Balm': chair })
+    expect(rowProblem(balm)).toBe('AI estimate: check the size, weight and number of boxes')
+    expect(rowProblem(butter)).toBe('Is this the right product and number of boxes?')
+  })
+  it('keeps a Fragile tick made before the estimate arrives', () => {
+    expect(applyEstimates([editDraft(fresh, { fragile: true })], { 'Plastic chair': chair })[0].draft?.fragile).toBe(true)
+  })
+  it('does not hide an unreadable quantity behind a readable one', () => {
+    const rows = buildRows([{ description: UHT, quantity: 5, unit: 'CTN' }, { description: UHT, quantity: 0, unit: 'CTN' }], CATALOG, {})
+    expect(rows).toHaveLength(2)
   })
   it('is known the next time the bill is read, and its size can be corrected', () => {
     const [filled] = applyEstimates([fresh], { 'Plastic chair': chair })
     const { store } = finishReview([confirmRow(filled)], EMPTY_STORE, CATALOG)
-    const [again] = buildRows([{ description: 'PLASTIC CHAIR', quantity: 1 }], [...CATALOG, ...store.items], store.aliases)
+    const [again] = buildRows([{ description: 'PLASTIC CHAIR', quantity: 1, unit: 'NOS' }], [...CATALOG, ...store.items], store.aliases)
     expect(rowProblem(again)).toBeNull()
-    const edited = confirmRow(editDraft(editSavedItem(again), { height: 850 }))
+    const edited = confirmRow(editDraft(editSavedItem(again), { height: 850, weight: 4.2 }))
     const second = finishReview([edited], store, CATALOG)
     expect(second.store.items).toHaveLength(1)
     expect(second.store.items[0]).toMatchObject({ sku: again.item!.sku, height: 850, estimated: false })
   })
   it('applies a corrected size to every line of that product', () => {
     const { store } = finishReview([confirmRow(applyEstimates([fresh], { 'Plastic chair': chair })[0])], EMPTY_STORE, CATALOG)
-    const rows = buildRows([{ description: 'Plastic chair', quantity: 1 }, { description: 'Plastic chair', quantity: 1, unit: 'box' }], [...CATALOG, ...store.items], store.aliases)
+    const rows = buildRows([{ description: 'Plastic chair', quantity: 1, unit: 'CTN' }, { description: 'Plastic chair', quantity: 1, unit: 'box' }], [...CATALOG, ...store.items], store.aliases)
     const edited = confirmRow(editDraft(editSavedItem(rows[0]), { height: 850 }))
     expect(finishReview([edited, rows[1]], store, CATALOG).lines).toMatchObject([{ item: { height: 850 }, quantity: 2 }])
   })
   it('lets the loader say a suggested match is really a new product', () => {
-    const [row] = buildRows([{ description: 'Amul Butter 500 g x 20', quantity: 3 }], CATALOG, {})
+    const [row] = buildRows([{ description: 'Amul Butter 500 g x 20', quantity: 3, unit: 'CTN' }], CATALOG, {})
     expect(rowProblem(startNewProduct(row))).toBe('New product: enter its box size and weight')
   })
   it('refuses impossible sizes', () => {
@@ -106,16 +120,16 @@ describe('new products', () => {
 
 describe('finishReview', () => {
   it('remembers a confirmed wording', () => {
-    const [row] = buildRows([{ description: 'Amul Butter 500 g x 20', quantity: 3 }], CATALOG, {})
+    const [row] = buildRows([{ description: 'Amul Butter 500 g x 20', quantity: 3, unit: 'CTN' }], CATALOG, {})
     const { store } = finishReview([confirmRow(row)], EMPTY_STORE, CATALOG)
-    expect(buildRows([{ description: 'amul butter 500g x 20', quantity: 1 }], CATALOG, store.aliases).map(rowProblem)).toEqual([null])
+    expect(buildRows([{ description: 'amul butter 500g x 20', quantity: 1, unit: 'box' }], CATALOG, store.aliases).map(rowProblem)).toEqual([null])
   })
   it('refuses to finish while a line is undecided', () => {
-    const rows = buildRows([{ description: 'Plastic chair', quantity: 2 }], CATALOG, {})
+    const rows = buildRows([{ description: 'Plastic chair', quantity: 2, unit: 'CTN' }], CATALOG, {})
     expect(() => finishReview(rows, EMPTY_STORE, CATALOG)).toThrow()
   })
   it('gives lines the packer turns into a valid plan', () => {
-    const rows = buildRows([{ description: UHT, quantity: 4, unit: 'CTN' }, { description: 'Plastic chair', quantity: 2 }], CATALOG, {})
+    const rows = buildRows([{ description: UHT, quantity: 4, unit: 'CTN' }, { description: 'Plastic chair', quantity: 2, unit: 'CTN' }], CATALOG, {})
     const ready = applyEstimates(rows, { 'Plastic chair': chair }).map(confirmRow)
     const { lines } = finishReview(ready, EMPTY_STORE, CATALOG)
     const space = getPreset('tata-ace')

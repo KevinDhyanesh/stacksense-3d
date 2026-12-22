@@ -52,6 +52,17 @@ describe('createMatcher', () => {
     expect(of(text)).toEqual([null, 'new'])
   })
 
+  it.each(['Milk pouch 500 ml', 'A2 Ghee 500 ml x 12', 'Goat Ghee 180 ml', 'Turmeric Milk 200 g', 'Glass jar 500 ml'])('never claims to be sure about %s', (text) => {
+    expect(of(text)[1]).not.toBe('matched')
+  })
+
+  it('reads a model number from the code column, even over a remembered wording', () => {
+    const line = { description: 'Samsung Refrigerator', quantity: 1 }
+    const m = createMatcher(CATALOG, { [aliasKey(line.description, 'RT28C3052S8')]: 'APP-FRIDGE-DD236' })
+    expect(m({ ...line, code: 'RT56HG7A61SL' }).item?.sku).toBe('APP-FRIDGE-DD530')
+    expect(m({ ...line, code: 'UNKNOWN-1' }).status).not.toBe('matched')
+  })
+
   it('remembers what the loader chose for a wording', () => {
     const remembered = createMatcher(CATALOG, { [aliasKey('Aavin Ghee 1L')]: 'DRY-GHEE-JAR1Lx12' })
     expect(remembered({ description: 'AAVIN  ghee 1 l', quantity: 1 })).toMatchObject({ item: { sku: 'DRY-GHEE-JAR1Lx12' }, status: 'matched' })

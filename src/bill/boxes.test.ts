@@ -9,8 +9,26 @@ const count = (quantity: number, unit: string | undefined, sku: string) => {
 }
 
 describe('boxesFor', () => {
-  it.each(['CTN', 'Cases', 'box', 'Bags', 'TIN', undefined])('counts %s as boxes', (unit) => {
+  it.each(['CTN', 'Cases', 'box'])('counts %s as boxes', (unit) => {
     expect(count(6, unit, 'DRY-UHT-1Lx12')).toEqual([6, true])
+  })
+  it('counts bags and tins as boxes only when a box holds one', () => {
+    expect(count(6, 'Bags', 'BLK-GRAIN-JUTE50')).toEqual([6, true])
+    expect(count(4, 'TIN', 'BLK-OIL-TIN15L')).toEqual([4, true])
+    expect(count(24, 'TIN', 'DRY-GHEE-TIN1Lx12')).toEqual([24, false])
+    expect(count(30, 'BAG', 'DRY-SMP-1KGx15')).toEqual([30, false])
+  })
+  it('asks when case goods are billed without a unit', () => {
+    expect(count(240, undefined, 'DRY-BUTTER-TBL500x30')).toEqual([240, false])
+    expect(count(2, undefined, 'APP-MWO-SOLO23')).toEqual([2, true])
+  })
+  it('compares a pieces column with the cases column', () => {
+    const both = (alsoPieces: number) => boxesFor({ description: '', quantity: 2, unit: 'Cases', alsoPieces }, item('DRY-UHT-1Lx12')).sure
+    expect(both(24)).toBe(true)
+    expect(both(8)).toBe(false)
+  })
+  it('is never sure about a quantity that was only partly read', () => {
+    expect(boxesFor({ description: '', quantity: 10, unit: 'CTN', doubt: 'Billed "10+2"' }, item('DRY-UHT-1Lx12'))).toEqual({ boxes: 10, sure: false, note: 'Billed "10+2"' })
   })
   it('divides pieces by the case pack', () => {
     expect(count(96, 'PCS', 'DRY-GHEE-1Lx16')).toEqual([6, true])

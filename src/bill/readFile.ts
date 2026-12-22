@@ -21,7 +21,7 @@ async function callApi<T>(path: string, init: RequestInit): Promise<T> {
 }
 
 /** Reads a bill of any supported kind. Excel and CSV stay in the browser; photos and PDFs go to the AI. */
-export async function readBill(file: File): Promise<BillLine[]> {
+export async function readBill(file: File): Promise<{ lines: BillLine[]; warning?: string }> {
   const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
   if (extension === 'xls') throw new Error('This is an old .xls file. In Excel, use Save As and choose .xlsx.')
 
@@ -31,30 +31,34 @@ export async function readBill(file: File): Promise<BillLine[]> {
     const sheets = await readXlsxFile(file).catch(() => {
       throw new Error('This Excel file could not be opened. It may be damaged or locked with a password.')
     })
-    for (const { data } of sheets) {
-      const lines = rowsToBillLines(data)
-      if (lines.length > 0) return lines
-    }
-    throw new Error(NO_TABLE)
+    const found = sheets.map(({ sheet, data }) => ({ sheet, lines: rowsToBillLines(data) })).filter((s) => s.lines.length > 0)
+    if (found.length === 0) throw new Error(NO_TABLE)
+    // Extra sheets are often copies of the same bill, so adding them up could double the load.
+    const skipped = found.slice(1).map((s) => `"${s.sheet}"`).join(', ')
+    return { lines: found[0].lines, ...(skipped && { warning: `Only the sheet "${found[0].sheet}" was read. Not read: ${skipped}.` }) }
   }
   if (extension === 'csv') {
     const lines = rowsToBillLines(parseCsv(await file.text()))
     if (lines.length === 0) throw new Error(NO_TABLE)
-    return lines
+    return { lines }
   }
 
   const type = TYPE_BY_EXTENSION[extension] ?? file.type
   if (!Object.values(TYPE_BY_EXTENSION).includes(type)) throw new Error('Use an Excel (.xlsx), CSV or PDF file, or a photo.')
   const { lines } = await callApi<{ lines: BillLine[] }>('/api/extract', { headers: { 'Content-Type': type }, body: file })
   if (lines.length === 0) throw new Error('No goods lines were found on this bill. Try a sharper, straight-on photo.')
-  return lines
+  return { lines }
 }
 
 /** Asks the AI for carton sizes of products the catalog does not know. */
 export async function estimateBoxes(descriptions: string[]): Promise<Record<string, BoxEstimate>> {
-  const { estimates } = await callApi<{ estimates: Record<string, BoxEstimate> }>('/api/estimate', {
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ descriptions: descriptions.slice(0, 100) }),
-  })
-  return estimates
+  const all: Record<string, BoxEstimate> = {}
+  for (let i = 0; i < descriptions.length; i += 100) {
+    const { estimates } = await callApi<{ estimates: Record<string, BoxEstimate> }>('/api/estimate', {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ descriptions: descriptions.slice(i, i + 100) }),
+    })
+    Object.assign(all, estimates)
+  }
+  return all
 }
