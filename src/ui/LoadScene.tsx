@@ -110,19 +110,23 @@ export function LoadScene(props: LoadSceneProps) {
           </group>
         )}
       </group>
-      <OrbitControls makeDefault enableDamping dampingFactor={0.12} maxPolarAngle={Math.PI * 0.495} minDistance={span * 0.4} maxDistance={span * 6} />
+      <OrbitControls makeDefault enableDamping dampingFactor={0.12} maxPolarAngle={Math.PI * 0.495} minDistance={span * 0.4} />
       <CameraMove id={space.id} L={L} W={W} H={H} model={model} />
     </Canvas>
   )
 }
 
+type Controls = EventDispatcher<{ start: object }> & { target: Vector3; maxDistance: number; update: () => void }
+
 const MOVE_S = 1.1
+/** How far out the person can zoom, against the view that shows the whole space. */
+const ZOOM_OUT = 1.3
 
 /** Moves the camera to a view of the whole space when another one is chosen. The person can take over at any time. */
 function CameraMove({ id, L, W, H, model }: { id: string; L: number; W: number; H: number; model: SpaceModel }) {
   const still = useReducedMotion()
   const camera = useThree((s) => s.camera)
-  const controls = useThree((s) => s.controls) as (EventDispatcher<{ start: object }> & { target: Vector3; update: () => void }) | null
+  const controls = useThree((s) => s.controls) as Controls | null
   const wide = useThree((s) => s.size.width / Math.max(1, s.size.height))
   const move = useRef<{ from: Vector3; aim: Vector3; t: number } | null>(null)
   // Only read when a move starts: resizing the window must not take the view away from the person.
@@ -142,12 +146,16 @@ function CameraMove({ id, L, W, H, model }: { id: string; L: number; W: number; 
     return () => controls.removeEventListener('start', stop)
   }, [id, controls, camera])
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const m = move.current
-    if (!m || !controls) return
+    const controls = state.controls as Controls | null
+    if (!controls) return
+    const wholeView = (ratio: number) => Math.max(goal.long, H * 2.05, W * 1.6) * 1.28 * 1.05 * Math.max(1, 1.35 / ratio)
+    // No limit during a move, or coming from a bigger space would start with a jump.
+    controls.maxDistance = m ? Infinity : wholeView(wide) * ZOOM_OUT
+    if (!m) return
     m.t = still ? 1 : Math.min(1, m.t + delta / MOVE_S)
-    const size = Math.max(goal.long, H * 2.05, W * 1.6) * 1.28 * Math.max(1, 1.35 / shape.current)
-    const to = new Vector3(0.52, 0.5, 1).normalize().multiplyScalar(size * 1.05).add(goal.target)
+    const to = new Vector3(0.52, 0.5, 1).normalize().multiplyScalar(wholeView(shape.current)).add(goal.target)
     const k = easeInOut(m.t)
     camera.position.lerpVectors(m.from, to, k)
     controls.target.lerpVectors(m.aim, goal.target, k)
