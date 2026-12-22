@@ -1,6 +1,6 @@
 # Purple blueprint front end: design
 
-**Why.** KEV asked for a front end that matches the purple logo: a start page where the 3D world builds itself, a moving grid background that follows the cursor, real 3D models of every loading space, and a sign-in page for warehouse users.
+**Why.** The app needed a front end that matches the purple logo: a start page where the 3D world builds itself, a moving grid background that follows the cursor, real 3D models of every loading space, and a sign-in page for warehouse users.
 
 **The one memorable thing.** On the start page the blueprint draws a Tata Ace, line by line, and the real packing engine's plan slides into it box by box. Everything around it stays quiet.
 

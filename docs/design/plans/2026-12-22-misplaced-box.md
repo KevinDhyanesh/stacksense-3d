@@ -1,7 +1,7 @@
 # A box in the wrong place: implementation plan
 
 **Goal:** Lock a box where the loader really put it, if it is safe, and replan the rest with few changes.
-**Spec:** `docs/superpowers/specs/2026-12-22-misplaced-box-design.md`
+**Spec:** `docs/design/specs/2026-12-22-misplaced-box-design.md`
 
 ## Constraints
 - Loaded boxes never move. Every result passes the validator after every single box.

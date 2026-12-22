@@ -1,10 +1,53 @@
+<p align="center">
+  <a href="https://stacksense-3d.vercel.app"><img src="docs/images/start-page.png" alt="StackSense 3D start page: a purple blueprint world with a loaded Tata Ace" width="100%"/></a>
+</p>
+
 # StackSense 3D
 
-Turns a warehouse dispatch bill into a safer, space-efficient 3D loading plan for Indian goods
-vehicles, pallets and containers. Final-year major project; Review 1 is on **9 Jan 2027**.
+**From dispatch bill to loaded truck.** StackSense reads a warehouse bill, works out where every box should go,
+shows it in 3D and guides the loader one box at a time. Built for Indian goods vehicles, pallets and containers.
 
-> Honest claim: StackSense *reduces damage risk using standard loading rules*. It does not
-> guarantee safety or simulate road physics; support and load checks are simplified approximations.
+### [Try the live demo](https://stacksense-3d.vercel.app)
+
+> **This is a demo and a work in progress.** It is my final-year major project and is still being built and tested.
+> Vehicle sizes are approximate and some box sizes are estimates, so please don't load a real truck from it yet.
+
+## What it does
+
+| | |
+|---|---|
+| <img src="docs/images/check-bill.png" alt="The Check the bill table with matched products and one line waiting for a check"/> | **Reads the bill.** Upload Excel, CSV, a PDF or a photo. Each line is matched to a product, and anything doubtful waits for your check. |
+| <img src="docs/images/plan.png" alt="A planned Tata Ace load in 3D, coloured by heavy, fragile and other boxes"/> | **Plans the load.** Heavy boxes go low, fragile ones on top, and the weight sits near the middle. A separate checker tests every plan. |
+| <img src="docs/images/loading-guide.png" alt="The loading guide at step 15 of 36, with the next box highlighted"/> | **Guides the loader.** One box at a time: what it is, where it goes and which way it faces. Progress is kept after a refresh. |
+| <img src="docs/images/replan.png" alt="Two missing bags: 3 boxes change place, against 28 when planning again"/> | **Replans when something goes wrong.** A box is missing or in the wrong place? It changes as little as possible, and loaded boxes stay put. |
+| <img src="docs/images/container.png" alt="The same load in a 20 ft container"/> | **Fits different spaces.** Four goods vehicles, a pallet, and 20 ft and 40 ft containers. |
+
+## Result so far
+
+Boxes that change place when one box goes wrong, averaged over 500 computer-made cases each:
+
+| | Plan everything again | StackSense |
+|---|---|---|
+| A box is missing | 5.78 | **0.06** |
+| A box is in the wrong place | 9.16 | **3.73** |
+
+The trade-offs and limits are in [docs/replanning.md](docs/replanning.md).
+
+## Status
+
+- [x] Load planner, plan checker and 3D view
+- [x] Bill reading and product matching
+- [x] Step-by-step loading guide
+- [x] Replanning for missing and misplaced boxes
+- [x] Public demo website (Excel and CSV bills; AI photo reading runs only in the local app)
+- [ ] Measure real vehicles and check the sizes
+- [ ] Test with photos of real printed bills
+- [ ] Test on real phones in a warehouse
+
+StackSense *reduces damage risk using standard loading rules*. It does not guarantee safety or simulate road physics;
+support and load checks are simplified approximations.
+
+**Built with** React, TypeScript, Vite, Three.js (React Three Fiber), Tailwind CSS, Express, Google Gemini and Vitest.
 
 ## Run it locally (Windows)
 
@@ -113,7 +156,7 @@ server/
 ```
 
 Stack: React + TypeScript + Vite, Tailwind CSS v4 + shadcn/ui, React Three Fiber + Drei, Vitest,
-Express for the local API. Storage is browser `localStorage` (catalog and saved scenarios).
+Express for the local API. Storage is browser `localStorage`.
 
 ### Adding shadcn components
 
@@ -268,23 +311,8 @@ manufacturer's page before benchmarking. Open-deck vehicle heights are a stackin
 | 20 ft container | 5898 × 2352 × 2393 | 28200 |
 | 40 ft container | 12032 × 2352 × 2393 | 26700 |
 
-## One-week build plan (22 to 28 Dec 2026)
+## Testing rules
 
-Each day ends with something that runs. If a day slips, cut Day 6 first.
-
-| Day | Date | Goal | Done when |
-|---|---|---|---|
-| 1 | Mon 22 Dec | **Setup + validator** | Repo, scaffold, presets, validator with hand-checked tests ✅ |
-| 2 | Tue 23 Dec | **Packer** | Greedy extreme-point packer, heavy-low / fragile-top ordering, every result passes the validator, smallest-vehicle suggestion, 1,000 seeded random stress tests with zero failures ✅ |
-| 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats, product catalog ✅ |
-| 4 | Thu 25 Dec | **Bill to items** | Upload Excel or photo, AI extraction through the local API, catalog match in localStorage, flagged estimates, editable items table ✅ |
-| 5 | Fri 26 Dec | **Guided loading** | Step-by-step guide, confirm and lock each box ✅ |
-| 6 | Sat 27 Dec | **Replanning** | Missing-item disruption, full replanning (A) and dependency-aware replanning (C), changed-box count compared ✅ |
-| 7 | Sun 28 Dec | **Polish** | Dependency graph view, demo script, dry run, backup screenshots |
-
-Assumed defaults (change if needed): one delivery stop per trip; demo bill input is Excel plus a photo.
-
-### Guardrails
 
 1. The validator came first; every packer and replanner output must pass it.
 2. Hand-checkable tests with 3 to 4 boxes.
