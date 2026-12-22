@@ -16,6 +16,6 @@
 ## Tasks (each: failing test, code, passing test, commit)
 - [x] **1.** `packBoxes(boxes, space, { fixed, loaded })` in `packer.ts`; `loadingSequence(..., loaded)`.
 - [x] **2.** `src/engine/replan.ts` `replanMissing(input): Replan`, `replanFull(input): Replan`; stress test.
-- [x] **3.** `session.ts` `reportMissing(session, count)`.
+- [x] **3.** `session.ts` `planWithout(session, space, count)`, `applyMissing(session, sku, count, plan)`.
 - [x] **4.** Missing panel in `LoadingGuide.tsx`.
 - [x] **5.** `npm run bench:replan` and `docs/replanning.md`; browser run, review, README.

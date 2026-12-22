@@ -16,7 +16,8 @@ interface MissingPanelProps {
 
 /** Shows what a missing box changes in the plan before the loader accepts it. */
 export function MissingPanel({ session, space, most, onAccept, onCancel }: MissingPanelProps) {
-  const [count, setCount] = useState(1)
+  const [chosen, setCount] = useState(1)
+  const count = Math.min(chosen, most) // another tab may have reported some already
   const { input, plan, full } = useMemo(() => {
     const input = missingInput(session, space, count)
     return { input, plan: planWithout(session, space, count), full: replanFull(input) }
@@ -48,7 +49,7 @@ export function MissingPanel({ session, space, most, onAccept, onCancel }: Missi
         {session.confirmed > 0 && <li>{session.confirmed === 1 ? 'The box already loaded stays' : `The ${session.confirmed} boxes already loaded stay`} where {session.confirmed === 1 ? 'it is' : 'they are'}.</li>}
       </ul>
       {plan.method === 'dependency' && (
-        <p className="text-xs text-muted-foreground">Planning every remaining box again would change {boxes(full.changed.length)}.</p>
+        <p className="text-xs text-muted-foreground">Planning every remaining box again would change {boxes(full.changed.length)}{full.unplaced.length < plan.unplaced.length && ` and fit ${plan.unplaced.length - full.unplaced.length} more`}.</p>
       )}
       <Button className="w-full" onClick={() => onAccept(applyMissing(session, input.sku, count, plan))}>Go on without {count === 1 ? 'it' : 'them'}</Button>
       <Button className="w-full" variant="outline" onClick={onCancel}>Cancel</Button>

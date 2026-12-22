@@ -50,6 +50,8 @@ src/
     validator.ts     Independent plan validator: every plan must pass it
     validator.test.ts Hand-checked 1 to 4 box tests
     packer.ts        Greedy extreme-point packer
+    sequence.ts      Order to load a plan in
+    replan.ts        New plan when a box is missing
     suggest.ts       Smallest space that takes the whole load
     random.ts        Seeded random generator (mulberry32)
     packer.test.ts   Hand-checked packer cases
@@ -63,12 +65,18 @@ src/
     boxes.ts               Billed quantity to number of boxes
     review.ts              Rules of the "Check the bill" table
     store.ts               Products and wordings learned from bills (localStorage)
+  loading/
+    session.ts       Confirm, lock, undo, missing boxes, saved progress
+    describe.ts      Each loading step in words
   ui/
     BillReview.tsx   The "Check the bill" table
+    LoadingGuide.tsx, MissingPanel.tsx  The loading guide
     LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
     StatsPanel.tsx   Weight, volume and balance bars
     colours.ts       Heavy / fragile / other colours (heavy = 25 kg or more)
+scripts/bench-replan.ts    Comparison of the two replanning approaches
 docs/
+  replanning.md            Results of that comparison
   catalog.md, catalog.csv  Where every catalog number came from
   components/ui/     shadcn/ui components
   lib/utils.ts       shadcn `cn` helper
@@ -183,7 +191,7 @@ new place, what no longer fits, and what now does. Loaded boxes never move.
 
 `replanMissing` (`src/engine/replan.ts`) follows the "rests on" links up from the gap and plans again only the
 boxes that lost their support. In 500 seeded cases it changed 0.06 boxes on average, against 5.78 for planning
-everything not loaded again, with the same space used. Method, results and limits: [docs/replanning.md](docs/replanning.md).
+everything not loaded again, with nearly the same space used. Method, results and limits: [docs/replanning.md](docs/replanning.md).
 Run the comparison with `npm run bench:replan`.
 
 ## Product catalog
