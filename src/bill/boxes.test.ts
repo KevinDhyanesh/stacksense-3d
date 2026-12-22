@@ -36,6 +36,10 @@ describe('boxesFor', () => {
     expect(count(2, 'Nos', 'APP-MWO-SOLO23')).toEqual([2, true])
     expect(count(2, 'Nos.', 'DRY-UHT-1Lx12')).toEqual([2, false])
   })
+  it('does not ask again about "Nos" for a product added from a bill', () => {
+    const stool = { ...item('APP-MWO-SOLO23'), sku: 'USR-STOOL', meta: { category: 'Added from a bill' } }
+    expect(boxesFor({ description: '', quantity: 5, unit: 'NOS' }, stool)).toEqual({ boxes: 5, sure: true })
+  })
   it('asks for a check when the unit cannot be converted', () => {
     expect(count(10, 'kg', 'GEN-5PLY-12x12x12')).toEqual([10, false])
     expect(count(10, 'DOZ', 'DRY-UHT-1Lx12')).toEqual([10, true])

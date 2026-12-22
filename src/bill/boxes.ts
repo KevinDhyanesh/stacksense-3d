@@ -45,7 +45,8 @@ export function boxesFor(line: BillLine, item: ItemType): BoxCount {
     if (!part && perBox === 1) return { boxes, sure: true }
     return { boxes, sure: !part, note: `${billed} ÷ ${item.meta?.casePack}${part ? ', last box part full' : ''}` }
   }
-  if (EITHER.test(unit)) return holds.pieces === 1 ? whole : { ...whole, sure: false, note: `Billed ${billed}: boxes or pieces?` }
+  // Products added from a bill have no case pack: the loader already settled that one piece is one box.
+  if (EITHER.test(unit)) return holds.pieces === 1 || !item.meta?.casePack ? whole : { ...whole, sure: false, note: `Billed ${billed}: boxes or pieces?` }
   if (PIECE.test(unit) && holds.pieces) return share(quantity, holds.pieces)
   if (/^doz(en|ens)?$/.test(unit) && holds.pieces) return share(quantity * 12, holds.pieces)
   if (GRAMS[unit] && holds.grams) return share(quantity * GRAMS[unit], holds.grams)

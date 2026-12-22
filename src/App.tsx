@@ -224,16 +224,19 @@ export default function App() {
               onCancel={() => setBill(null)}
             />
           )}
-          <LoadScene
-            space={space}
-            placements={plan.placements}
-            catalog={catalog}
-            order={plan.order}
-            visibleCount={visible}
-            loadOnTop={result.stats.loadOnTop}
-            showNumbers={showNumbers}
-            centreOfGravity={result.stats.centreOfGravity}
-          />
+          {/* isolate: the 3D labels set a huge z-index and would show through the bill table. */}
+          <div className="absolute inset-0 isolate">
+            <LoadScene
+              space={space}
+              placements={plan.placements}
+              catalog={catalog}
+              order={plan.order}
+              visibleCount={visible}
+              loadOnTop={result.stats.loadOnTop}
+              showNumbers={showNumbers}
+              centreOfGravity={result.stats.centreOfGravity}
+            />
+          </div>
           <div className="absolute left-3 top-3 rounded-md border bg-white/90 p-2 text-xs shadow-sm">
             <div className="flex items-center gap-3">
               <span><span style={{ color: COLOURS.heavy }}>■</span> heavy (≥ {HEAVY_KG} kg)</span>

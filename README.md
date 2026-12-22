@@ -57,7 +57,14 @@ src/
     sample.ts        Loads the product catalog and defines the sample dispatch
     catalog.test.ts  Catalog shape, and the sample and all-SKU loads pack with no errors
   data/catalog.json  118-SKU product catalog (see docs/catalog.md for every source)
+  bill/
+    readFile.ts, rows.ts   Bill file to goods lines (Excel and CSV in the browser, photo and PDF through the API)
+    match.ts               Goods line to catalog product
+    boxes.ts               Billed quantity to number of boxes
+    review.ts              Rules of the "Check the bill" table
+    store.ts               Products and wordings learned from bills (localStorage)
   ui/
+    BillReview.tsx   The "Check the bill" table
     LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
     StatsPanel.tsx   Weight, volume and balance bars
     colours.ts       Heavy / fragile / other colours (heavy = 25 kg or more)
@@ -66,7 +73,8 @@ docs/
   components/ui/     shadcn/ui components
   lib/utils.ts       shadcn `cn` helper
 server/
-  index.ts           Local API server: /api/health, /api/extract (Batch 4)
+  index.ts, app.ts   Local API server: /api/health, /api/extract, /api/estimate
+  ai/                AI provider interface, the Gemini provider, answer checking
 .env.example         Copy to .env; .env is gitignored
 ```
 
@@ -161,6 +169,23 @@ published dairy-federation tenders, staples, general cartons) in the engine's it
 from manufacturer pages or published tenders. Fragility, orientation and crush limits are rule-based estimates. Items with
 `estimated: true` have an estimated size or weight. See [docs/catalog.md](docs/catalog.md).
 
+## From bill to load
+
+1. **Upload a bill.** `.xlsx` and `.csv` are read in the browser and need no key or internet. The sheet needs a
+   heading row with a product and a quantity column; tax, freight and total rows are skipped. Photos and PDFs are
+   sent to Google Gemini by the local API, which needs `AI_API_KEY` in `.env`.
+2. **Matching.** An exact SKU or a wording you confirmed before wins. Otherwise the words, size and case pack are
+   compared with every product, and rare words count for more. A different size, an unknown brand or two equally
+   good products always asks for your check.
+3. **Boxes.** Cases count as boxes. Pieces, kg and litres are divided by the case pack ("64 PCS" of 32 is 2 boxes).
+   "Nos" on case goods asks, because it can mean either.
+4. **New products** get an AI size estimate, or you type the size. An estimate you accept unchanged stays marked
+   *estimated size*; correcting a number clears the mark. They stay upright and use the 3-ply crush rule.
+5. **Build loading plan** saves new products and confirmed wordings in this browser, so the next bill needs fewer checks.
+
+Two sample bills are in `public/samples/`. To use another AI company, write another `AiProvider`
+(`server/ai/provider.ts`) and create it in `server/index.ts`.
+
 ## Space presets (approximate, to verify)
 
 Every preset is marked `verified: false`. Check inner dimensions and payload against the
@@ -185,7 +210,7 @@ Each day ends with something that runs. If a day slips, cut Day 6 first.
 | 1 | Mon 22 Dec | **Setup + validator** | Repo, scaffold, presets, validator with hand-checked tests ✅ |
 | 2 | Tue 23 Dec | **Packer** | Greedy extreme-point packer, heavy-low / fragile-top ordering, every result passes the validator, smallest-vehicle suggestion, 1,000 seeded random stress tests with zero failures ✅ |
 | 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats, product catalog ✅ |
-| 4 | Thu 25 Dec | **Bill to items** | Upload Excel or photo, AI extraction through the local API, catalog match in localStorage, flagged estimates, editable items table |
+| 4 | Thu 25 Dec | **Bill to items** | Upload Excel or photo, AI extraction through the local API, catalog match in localStorage, flagged estimates, editable items table ✅ |
 | 5 | Fri 26 Dec | **Guided loading** | Step-by-step guide, confirm and lock each box |
 | 6 | Sat 27 Dec | **Replanning** | Missing-item disruption, full replanning (A) and dependency-aware replanning (C), changed-box count compared |
 | 7 | Sun 28 Dec | **Polish** | Dependency graph view, demo script, dry run, backup screenshots |
