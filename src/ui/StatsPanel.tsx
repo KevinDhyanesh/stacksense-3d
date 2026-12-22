@@ -2,7 +2,7 @@ import type { SpacePreset, ValidationResult } from '@/engine'
 
 function Bar({ label, value, max, unit, warnAt = 0.9 }: { label: string; value: number; max: number; unit: string; warnAt?: number }) {
   const ratio = max > 0 ? value / max : 0
-  const colour = ratio > 1 ? 'bg-red-600' : ratio >= warnAt ? 'bg-amber-500' : 'bg-blue-600'
+  const colour = ratio > 1 ? 'bg-danger' : ratio >= warnAt ? 'bg-warning/100' : 'bg-ring'
   return (
     <div>
       <div className="flex justify-between text-xs">
@@ -44,7 +44,7 @@ export function StatsPanel({ space, result, placed, total }: { space: SpacePrese
             <span>limit ±{((space.balance?.maxWidthOffset ?? 0) * 100).toFixed(0)}%</span>
             <span>Height: {(cog.z / 1000).toFixed(2)} m</span>
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">+ means toward the door or the right.</p>
+          <p className="mt-1 text-xs text-muted-foreground">+ means toward the door or the right.</p>
         </div>
       )}
       <div className="text-xs text-muted-foreground">Most weight on any one box: {worst.toFixed(1)} kg</div>
