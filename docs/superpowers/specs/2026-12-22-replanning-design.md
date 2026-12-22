@@ -19,7 +19,7 @@ re-handle as few boxes as possible. The first case is a box on the bill that is 
 ## Rules
 1. Copies of a product are interchangeable, so C leaves out the copy whose place matters least. One that had no room anyway goes first.
 2. A box that lost a support but still has 70% stays.
-3. If the weight then falls wrongly, everything above the gap is re-placed. If that fails, or a box loses its place, A is tried and the plan with fewer left-out boxes wins.
+3. If the weight then falls wrongly, what stands on the overloaded box is re-placed. If a box loses its place, more boxes are planned again from the end of the loading order (25%, 50%, 75%), then all of them (A).
 4. A new place must be reachable from the door past the confirmed boxes.
 5. Boxes that had no room get another try in the space that came free.
 

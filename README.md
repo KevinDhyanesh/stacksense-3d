@@ -194,9 +194,9 @@ new place, what no longer fits, and what now does. Loaded boxes never move.
 refused with the reason. Otherwise the box is locked where it is and the rest is planned around it. For an earlier box, use
 **Undo last** first.
 
-`replanMissing` (`src/engine/replan.ts`) follows the "rests on" links up from the gap and plans again only the
-boxes that lost their support. `replanMisplaced` (`src/engine/misplaced.ts`) also re-places what the box collides with or shuts in.
-In 500 seeded cases each, they changed 0.06 and 3.90 boxes on average, against 5.78 and 9.22 for planning everything
+`replanMissing` (`src/engine/replan.ts`) follows the "rests on" links up from the gap and plans again the
+boxes that lost their support, and more only when one of those finds no place. `replanMisplaced` (`src/engine/misplaced.ts`) also re-places what the box collides with or shuts in.
+In 500 seeded cases each, they changed 0.06 and 3.73 boxes on average, against 5.78 and 9.16 for planning everything
 not loaded again, with nearly the same space used. Method, results and limits: [docs/replanning.md](docs/replanning.md).
 Run the comparison with `npm run bench:replan`.
 

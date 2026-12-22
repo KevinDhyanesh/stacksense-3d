@@ -35,6 +35,8 @@ export interface Replan extends LoadingSequence {
   /** Box positions tried and "rests on" links followed, to compare the work done. */
   tried: number
   visited: number
+  /** Share of the boxes that could have stayed but were planned again to find room for a fallen one. */
+  widened: number
 }
 
 /** Moves smaller than this (mm) are not worth calling a change. */
@@ -95,7 +97,7 @@ export function replanMissing(input: MissingInput): Replan {
     // From the last box to load, so that a tie leaves the earlier steps as they are.
     for (const id of [...order].reverse()) {
       if (skuOf(id) !== sku || locked.has(id) || gone.has(id)) continue
-      const result = fallsWithout(new Set([...gone, id]), graph, false)
+      const result = fallsWithout(new Set([...gone, id]), graph)
       visited += result.visited
       if (!best || result.fallen.size < best.fallen.size) best = { id, fallen: result.fallen }
     }
@@ -104,15 +106,10 @@ export function replanMissing(input: MissingInput): Replan {
     fallen = best.fallen
   }
 
-  const keep = () => placements.filter((p) => !gone.has(p.id) && !fallen.has(p.id))
-  if (!validatePlan(keep(), items, space).valid) {
-    // The weight now goes down another way and is too much somewhere: take off everything above the gap.
-    const all = fallsWithout(gone, graph, true)
-    visited += all.visited
-    fallen = all.fallen
-  }
-
-  return placeFallen(input, [...fallen], spare.left, keep(), confirmed, visited, () => replanFull(input))
+  const off = relieve(placements, new Set([...gone, ...fallen]), graph, confirmed, items, space)
+  fallen = new Set([...off].filter((id) => !gone.has(id)))
+  const keep = placements.filter((p) => !off.has(p.id))
+  return placeFallen(input, [...fallen], spare.left, keep, confirmed, visited, () => replanFull(input))
 }
 
 /** When a fallen box finds no place, this share of the boxes still to load is planned again with it, last ones first. */
@@ -122,12 +119,13 @@ const WIDEN = [0, 0.25, 0.5, 0.75]
  * Finds new places for the fallen boxes, then for those that had no room.
  *
  * If one is left over, the region is widened from the end of the loading order. Nothing kept rests on
- * those boxes, because a box is always loaded after what is under it. The last resort is approach A.
+ * those boxes, because a box is always loaded after what is under it. The search stops as soon as every box that
+ * had a place has one again, even if a box that never had room could be fitted by changing more. The last resort is A.
  */
 export function placeFallen(load: PartLoad, fallen: string[], hadNoRoom: string[], keep: Placement[], loaded: string[], visited: number, planFull: () => Replan): Replan {
   const { items, space } = load
   const waiting = hadNoRoom.map((id) => box(id, items))
-  const kept = load.order.filter((id) => !loaded.includes(id) && keep.some((p) => p.id === id))
+  const kept = loadingSequence(keep, items, space, loaded).order.slice(loaded.length)
   let tried = 0
   const sound: Replan[] = []
   const consider = (r: Replan) => {
@@ -140,7 +138,7 @@ export function placeFallen(load: PartLoad, fallen: string[], hadNoRoom: string[
     const also = share === 0 ? [] : kept.slice(-Math.ceil(kept.length * share))
     const again = sortForPacking([...fallen, ...also].map((id) => box(id, items)))
     const packed = packBoxes([...again, ...waiting], space, { fixed: keep.filter((p) => !also.includes(p.id)), loaded, items })
-    const result = finish(load, packed.placements, packed.unplaced, 'dependency', packed.tried, visited, loaded)
+    const result = { ...finish(load, packed.placements, packed.unplaced, 'dependency', packed.tried, visited, loaded), widened: share }
     if (consider(result) && result.lost.length === 0) return { ...result, tried }
   }
   const full = planFull()
@@ -178,21 +176,18 @@ export function restsOnGraph(placements: Placement[], items: ItemType[]): Graph 
   return { boxes, under, above }
 }
 
-/**
- * Boxes that cannot stay when `gone` are left out. With `all`, every box above the gap counts.
- * `also` are boxes that stay but whose load has to be looked at too.
- */
-export function fallsWithout(gone: Set<string>, { boxes, under, above }: Graph, all: boolean, also: string[] = []) {
+/** Boxes that cannot stay when `gone` are left out, because too little is left under them. Boxes in `loaded` always stay. */
+export function fallsWithout(gone: Set<string>, { boxes, under, above }: Graph, loaded: string[] = []) {
   const fallen = new Set<string>()
-  const queue = [...gone, ...also]
+  const queue = [...gone]
   let visited = 0
   while (queue.length > 0) {
     for (const id of above.get(queue.shift()!)!) {
       visited++
-      if (gone.has(id) || fallen.has(id)) continue
+      if (gone.has(id) || fallen.has(id) || loaded.includes(id)) continue
       const b = boxes.get(id)!
       const held = under.get(id)!.filter((s) => !gone.has(s.id) && !fallen.has(s.id)).reduce((sum, s) => sum + s.area, 0)
-      if (!all && held + 1e-9 >= DEFAULT_VALIDATION_OPTIONS.minSupportRatio * b.dx * b.dy) continue
+      if (held + 1e-9 >= DEFAULT_VALIDATION_OPTIONS.minSupportRatio * b.dx * b.dy) continue
       fallen.add(id)
       queue.push(id)
     }
@@ -200,11 +195,26 @@ export function fallsWithout(gone: Set<string>, { boxes, under, above }: Graph, 
   return { fallen, visited }
 }
 
+/**
+ * Checks what is kept and takes off more until it is sound. The weight can go down another way than before,
+ * so for an overloaded box that is everything above it. Loaded boxes stay. Returns all boxes taken off.
+ */
+export function relieve(places: Placement[], off: Set<string>, graph: Graph, loaded: string[], items: ItemType[], space: SpacePreset): Set<string> {
+  const above = (id: string): string[] => graph.above.get(id)!.flatMap((a) => (off.has(a) ? [] : [a, ...above(a)]))
+  for (;;) {
+    const errors = validatePlan(places.filter((p) => !off.has(p.id)), items, space).violations.filter((v) => v.severity === 'error')
+    const more = errors.flatMap((v) => (v.code === 'CRUSH_LIMIT' ? above(v.ids[0]) : v.ids.slice(0, 1))).filter((id) => !loaded.includes(id))
+    if (more.length === 0) return off
+    const gone = new Set([...off, ...more])
+    off = new Set([...gone, ...fallsWithout(gone, graph, loaded).fallen])
+  }
+}
+
 function finish(load: PartLoad, placements: Placement[], unplaced: string[], method: Replan['method'], tried: number, visited: number, loaded: string[]): Replan {
   const had = new Set(load.placements.map((p) => p.id))
   const hadNoRoom = new Set(load.unplaced)
   return {
-    placements, unplaced, method, tried, visited,
+    placements, unplaced, method, tried, visited, widened: method === 'full' ? 1 : 0,
     changed: changedPlaces(load.placements, placements).filter((id) => !hadNoRoom.has(id) && !loaded.includes(id)),
     lost: unplaced.filter((id) => had.has(id)),
     ...loadingSequence(placements, load.items, load.space, loaded),
