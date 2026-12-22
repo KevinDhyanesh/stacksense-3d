@@ -1,9 +1,10 @@
-import { Check, Lock, PackageX, Undo2 } from 'lucide-react'
+import { Check, Lock, MapPin, PackageX, Undo2 } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
-import { skuOf, type SpacePreset } from '@/engine'
+import { skuOf, type Placement, type SpacePreset } from '@/engine'
 import { describeStep } from '@/loading/describe'
 import { isDone, mayBeMissing, nextBox, type LoadingSession } from '@/loading/session'
+import { MisplacedPanel } from './MisplacedPanel'
 import { MissingPanel } from './MissingPanel'
 
 /** A second press this soon is a double click, not a second box. */
@@ -23,14 +24,17 @@ interface LoadingGuideProps {
   onUndo: () => void
   /** The loader accepted a new plan without the missing boxes. */
   onReplan: (next: LoadingSession) => void
+  /** Shows the box in 3D where the loader says it is. Null goes back to the plan. */
+  onPreview: (at: Placement | null) => void
   onEnd: () => void
 }
 
 /** The panel a loader follows: one box at a time, confirm to lock it. */
-export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onReplan, onEnd }: LoadingGuideProps) {
+export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onReplan, onPreview, onEnd }: LoadingGuideProps) {
   const [stopping, setStopping] = useState(false)
-  /** The box reported missing. Tied to the box, so the panel closes when the step changes. */
-  const [missingId, setMissingId] = useState<string | null>(null)
+  /** A problem being reported. Tied to the box, so the panel closes when the step changes. */
+  const [report, setReport] = useState<{ id: string; kind: 'missing' | 'misplaced' } | null>(null)
+  const reporting = report?.id === nextBox(session) ? report?.kind : undefined
   const lastPress = useRef(-Infinity)
   const items = useMemo(() => session.lines.map((l) => l.item), [session.lines])
   const steps = useMemo(() => {
@@ -106,14 +110,24 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
         )}
       </div>
 
-      {id !== null && missingId === id ? (
+      {id !== null && reporting === 'misplaced' ? (
+        <MisplacedPanel
+          key={id}
+          id={id}
+          session={session}
+          space={space}
+          onPreview={onPreview}
+          onAccept={(next) => { setReport(null); onReplan(next) }}
+          onCancel={() => setReport(null)}
+        />
+      ) : id !== null && reporting === 'missing' ? (
         <MissingPanel
           key={id}
           session={session}
           space={space}
           most={mayBeMissing(session, space)}
-          onAccept={(next) => { setMissingId(null); onReplan(next) }}
-          onCancel={() => setMissingId(null)}
+          onAccept={(next) => { setReport(null); onReplan(next) }}
+          onCancel={() => setReport(null)}
         />
       ) : (<>
       {/* Different keys, so a press meant for the last box cannot land on Finish. */}
@@ -121,7 +135,10 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
         ? <Button key="finish" size="lg" onKeyDown={ignoreHeldKey} onClick={(e) => press(e.timeStamp, onEnd)}><Check /> Finish loading</Button>
         : <Button key="placed" size="lg" onKeyDown={ignoreHeldKey} onClick={(e) => press(e.timeStamp, () => onConfirm(id))}><Check /> {after ? 'Placed, next box' : 'Placed, last box'}</Button>}
       <Button variant="outline" onClick={onUndo} disabled={session.confirmed === 0}><Undo2 /> Undo last</Button>
-      {id !== null && <Button variant="outline" onClick={() => setMissingId(id)}><PackageX /> This box is missing</Button>}
+      {id !== null && (<>
+        <Button variant="outline" onClick={() => setReport({ id, kind: 'misplaced' })}><MapPin /> I put it somewhere else</Button>
+        <Button variant="outline" onClick={() => setReport({ id, kind: 'missing' })}><PackageX /> This box is missing</Button>
+      </>)}
       </>)}
 
       {after && <p className="text-xs text-muted-foreground">Next: {after.name}, {after.weight}</p>}

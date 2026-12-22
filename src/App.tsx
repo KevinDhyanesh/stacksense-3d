@@ -4,7 +4,7 @@ import { BILL_ACCEPT, estimateBoxes, readBill } from '@/bill/readFile'
 import { applyEstimates, buildRows, finishReview, MAX_BOXES_PER_LINE, needsEstimate, startNewProduct, type ReviewRow } from '@/bill/review'
 import { loadStore, saveStore } from '@/bill/store'
 import { Button } from '@/components/ui/button'
-import { SPACE_PRESETS, loadingSequence, pack, suggestSmallestSpace, validatePlan, type LoadLine } from '@/engine'
+import { SPACE_PRESETS, loadingSequence, pack, suggestSmallestSpace, validatePlan, type LoadLine, type Placement } from '@/engine'
 import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
 import { confirmBox, isDone, loadSession, nextBox, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from '@/loading/session'
 import { BillReview } from '@/ui/BillReview'
@@ -54,6 +54,10 @@ export default function App() {
   const [step, setStep] = useState<{ plan: typeof packed; n: number } | null>(null)
   const visible = step?.plan === packed ? step.n : order.length
   const setVisible = (n: number) => setStep({ plan: packed, n })
+
+  /** Where the loader says the current box is, while they are still telling. */
+  const [preview, setPreview] = useState<Placement | null>(null)
+  const shown = preview && preview.id === current ? plan.placements.map((p) => (p.id === preview.id ? preview : p)) : plan.placements
 
   const updateSession = (next: LoadingSession | null) => {
     setSession(next)
@@ -177,6 +181,7 @@ export default function App() {
             onConfirm={(id) => updateSession(confirmBox(session, id))}
             onUndo={() => updateSession(undoLast(session))}
             onReplan={(next) => { setLines(next.lines); updateSession(next) }}
+            onPreview={setPreview}
             onEnd={() => updateSession(null)}
           />
         ) : (
@@ -314,7 +319,7 @@ export default function App() {
           <div className="absolute inset-0 isolate">
             <LoadScene
               space={space}
-              placements={plan.placements}
+              placements={shown}
               catalog={items}
               order={order}
               visibleCount={session ? Math.min(session.confirmed + 1, order.length) : visible}

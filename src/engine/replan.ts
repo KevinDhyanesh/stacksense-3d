@@ -4,8 +4,8 @@ import { loadingSequence, type LoadingSequence } from './sequence'
 import { DEFAULT_VALIDATION_OPTIONS, type ItemType, type Placement, type SpacePreset } from './types'
 import { validatePlan } from './validator'
 
-/** A partly loaded plan in which some boxes of one product turn out to be missing. */
-export interface MissingInput {
+/** A plan that is partly loaded. */
+export interface PartLoad {
   placements: Placement[]
   /** Loading order of the current plan. */
   order: string[]
@@ -15,6 +15,10 @@ export interface MissingInput {
   confirmed: string[]
   items: ItemType[]
   space: SpacePreset
+}
+
+/** Some boxes of one product turn out to be missing. */
+export interface MissingInput extends PartLoad {
   sku: string
   count: number
 }
@@ -48,13 +52,18 @@ export function notLoaded({ placements, unplaced, confirmed, sku }: Pick<Missing
  * Otherwise it would move boxes only because of the centring, which would make it look worse than it is.
  */
 export function replanFull(input: MissingInput): Replan {
-  const { placements, order, unplaced, confirmed, items, space, sku, count } = input
+  const { order, unplaced, confirmed, sku, count } = input
   const spare = takeSpare(unplaced, sku, count)
   const waiting = order.slice(confirmed.length)
   const gone = new Set(waiting.filter((id) => skuOf(id) === sku).slice(-(count - spare.taken) || waiting.length))
-  const todo = [...waiting.filter((id) => !gone.has(id)), ...spare.left]
+  return planAgain(input, [...waiting.filter((id) => !gone.has(id)), ...spare.left], input.placements.filter((p) => confirmed.includes(p.id)), confirmed)
+}
+
+/** Plans every box in `todo` again around the ones already in the vehicle. */
+export function planAgain(load: PartLoad, todo: string[], inside: Placement[], loaded: string[]): Replan {
+  const { placements, items, space } = load
   const run = (corner?: { x: number; y: number }) => packBoxes(sortForPacking(todo.map((id) => box(id, items))), space, {
-    fixed: placements.filter((p) => confirmed.includes(p.id)), loaded: confirmed, items, corner,
+    fixed: inside, loaded, items, corner,
   })
   let packed = run({ x: Math.min(...placements.map((p) => p.x)), y: Math.min(...placements.map((p) => p.y)) })
   if (packed.unplaced.length > 0) {
@@ -63,7 +72,7 @@ export function replanFull(input: MissingInput): Replan {
     const tried = packed.tried + wider.tried
     packed = { ...(wider.unplaced.length < packed.unplaced.length ? wider : packed), tried }
   }
-  return finish(input, packed.placements, packed.unplaced, 'full', packed.tried, 0)
+  return finish(load, packed.placements, packed.unplaced, 'full', packed.tried, 0, loaded)
 }
 
 /**
@@ -103,16 +112,42 @@ export function replanMissing(input: MissingInput): Replan {
     fallen = all.fallen
   }
 
-  const again = sortForPacking([...fallen].map((id) => box(id, items)))
-  const waiting = spare.left.map((id) => box(id, items))
-  const packed = packBoxes([...again, ...waiting], space, { fixed: keep(), loaded: confirmed, items })
-  const result = finish(input, packed.placements, packed.unplaced, 'dependency', packed.tried, visited)
-  const sound = validatePlan(result.placements, items, space).valid
-  if (sound && result.lost.length === 0) return result
+  return placeFallen(input, [...fallen], spare.left, keep(), confirmed, visited, () => replanFull(input))
+}
 
-  const full = replanFull(input)
-  const total = { tried: result.tried + full.tried, visited }
-  return !sound || full.unplaced.length < result.unplaced.length ? { ...full, ...total } : { ...result, ...total }
+/** When a fallen box finds no place, this share of the boxes still to load is planned again with it, last ones first. */
+const WIDEN = [0, 0.25, 0.5, 0.75]
+
+/**
+ * Finds new places for the fallen boxes, then for those that had no room.
+ *
+ * If one is left over, the region is widened from the end of the loading order. Nothing kept rests on
+ * those boxes, because a box is always loaded after what is under it. The last resort is approach A.
+ */
+export function placeFallen(load: PartLoad, fallen: string[], hadNoRoom: string[], keep: Placement[], loaded: string[], visited: number, planFull: () => Replan): Replan {
+  const { items, space } = load
+  const waiting = hadNoRoom.map((id) => box(id, items))
+  const kept = load.order.filter((id) => !loaded.includes(id) && keep.some((p) => p.id === id))
+  let tried = 0
+  const sound: Replan[] = []
+  const consider = (r: Replan) => {
+    tried += r.tried
+    const ok = validatePlan(r.placements, items, space).valid
+    if (ok) sound.push(r)
+    return ok
+  }
+  for (const share of WIDEN) {
+    const also = share === 0 ? [] : kept.slice(-Math.ceil(kept.length * share))
+    const again = sortForPacking([...fallen, ...also].map((id) => box(id, items)))
+    const packed = packBoxes([...again, ...waiting], space, { fixed: keep.filter((p) => !also.includes(p.id)), loaded, items })
+    const result = finish(load, packed.placements, packed.unplaced, 'dependency', packed.tried, visited, loaded)
+    if (consider(result) && result.lost.length === 0) return { ...result, tried }
+  }
+  const full = planFull()
+  consider(full)
+  // Fewest left out first, then fewest changed. The sort keeps the narrower region on a tie.
+  const [best = full] = sound.sort((x, y) => x.unplaced.length - y.unplaced.length || x.changed.length - y.changed.length)
+  return { ...best, tried, visited }
 }
 
 const box = (id: string, items: ItemType[]) => ({ id, item: items.find((i) => i.sku === skuOf(id))! })
@@ -123,14 +158,14 @@ function takeSpare(unplaced: string[], sku: string, count: number) {
   return { taken: spare.length, left: unplaced.filter((id) => !spare.includes(id)) }
 }
 
-interface Graph {
+export interface Graph {
   boxes: Map<string, Box>
   /** For each box, the boxes directly under it with contact area, and the boxes directly on it. */
   under: Map<string, { id: string; area: number }[]>
   above: Map<string, string[]>
 }
 
-function restsOnGraph(placements: Placement[], items: ItemType[]): Graph {
+export function restsOnGraph(placements: Placement[], items: ItemType[]): Graph {
   const eps = DEFAULT_VALIDATION_OPTIONS.epsilon
   const boxes = new Map(placements.map((p) => [p.id, toBox(p, items.find((i) => i.sku === p.sku)!)]))
   const under: Graph['under'] = new Map()
@@ -143,10 +178,13 @@ function restsOnGraph(placements: Placement[], items: ItemType[]): Graph {
   return { boxes, under, above }
 }
 
-/** Boxes that cannot stay when `gone` are left out. With `all`, every box above the gap counts. */
-function fallsWithout(gone: Set<string>, { boxes, under, above }: Graph, all: boolean) {
+/**
+ * Boxes that cannot stay when `gone` are left out. With `all`, every box above the gap counts.
+ * `also` are boxes that stay but whose load has to be looked at too.
+ */
+export function fallsWithout(gone: Set<string>, { boxes, under, above }: Graph, all: boolean, also: string[] = []) {
   const fallen = new Set<string>()
-  const queue = [...gone]
+  const queue = [...gone, ...also]
   let visited = 0
   while (queue.length > 0) {
     for (const id of above.get(queue.shift()!)!) {
@@ -162,14 +200,14 @@ function fallsWithout(gone: Set<string>, { boxes, under, above }: Graph, all: bo
   return { fallen, visited }
 }
 
-function finish(input: MissingInput, placements: Placement[], unplaced: string[], method: Replan['method'], tried: number, visited: number): Replan {
-  const had = new Set(input.placements.map((p) => p.id))
-  const hadNoRoom = new Set(input.unplaced)
+function finish(load: PartLoad, placements: Placement[], unplaced: string[], method: Replan['method'], tried: number, visited: number, loaded: string[]): Replan {
+  const had = new Set(load.placements.map((p) => p.id))
+  const hadNoRoom = new Set(load.unplaced)
   return {
     placements, unplaced, method, tried, visited,
-    changed: changedPlaces(input.placements, placements).filter((id) => !hadNoRoom.has(id)),
+    changed: changedPlaces(load.placements, placements).filter((id) => !hadNoRoom.has(id) && !loaded.includes(id)),
     lost: unplaced.filter((id) => had.has(id)),
-    ...loadingSequence(placements, input.items, input.space, input.confirmed),
+    ...loadingSequence(placements, load.items, load.space, loaded),
   }
 }
 
