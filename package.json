@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "bench:replan": "tsx scripts/bench-replan.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
