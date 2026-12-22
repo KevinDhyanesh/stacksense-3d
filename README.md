@@ -129,7 +129,8 @@ still try to avoid both; making them hard errors would reject legitimate plans.
 ## The packer
 
 `pack(lines, space)` takes load lines (`{ item, quantity }`) and returns
-`{ placements, unplaced, order }`. `order` is also the loading order.
+`{ placements, unplaced, order }`. `order` is the order the packer worked in. The order to load in comes from
+`loadingSequence` (see [Guided loading](#guided-loading)).
 
 1. **Order the boxes.** Sturdy boxes before fragile ones; within each group heavier first, then
    larger base. This is what puts heavy items low and fragile items on top.
@@ -161,6 +162,18 @@ fails the validator on some loads, as it should.
 - **Centre of gravity** is the black dot (with a ring on the floor below it). The panel shows how far
   it is from the middle, against the preset's limits.
 - The shaded wall is the front (cab side). The door or tailgate is the far end.
+
+## Guided loading
+
+**Start loading** turns the plan into one step at a time: which box, what it stands on, how far from the front
+and the nearer side, and which way it faces. **Placed, next box** locks it; **Undo last** takes it back.
+Bill, quantities and vehicle are locked until loading is finished or stopped.
+
+- **Loading order** (`src/engine/sequence.ts`). A box comes after everything it rests on, and before any box
+  that would stand between its place and the door. After that, front to door, bottom to top, left to right.
+  In 500 seeded loads no box was ever blocked, and every part-load tested passed the validator.
+- **Progress** is saved in this browser after every box, so a refresh carries on at the same step. It holds the
+  placements themselves, so the plan cannot change under a load. Damaged progress is dropped with a message.
 
 ## Product catalog
 
@@ -211,7 +224,7 @@ Each day ends with something that runs. If a day slips, cut Day 6 first.
 | 2 | Tue 23 Dec | **Packer** | Greedy extreme-point packer, heavy-low / fragile-top ordering, every result passes the validator, smallest-vehicle suggestion, 1,000 seeded random stress tests with zero failures ✅ |
 | 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats, product catalog ✅ |
 | 4 | Thu 25 Dec | **Bill to items** | Upload Excel or photo, AI extraction through the local API, catalog match in localStorage, flagged estimates, editable items table ✅ |
-| 5 | Fri 26 Dec | **Guided loading** | Step-by-step guide, confirm and lock each box |
+| 5 | Fri 26 Dec | **Guided loading** | Step-by-step guide, confirm and lock each box ✅ |
 | 6 | Sat 27 Dec | **Replanning** | Missing-item disruption, full replanning (A) and dependency-aware replanning (C), changed-box count compared |
 | 7 | Sun 28 Dec | **Polish** | Dependency graph view, demo script, dry run, backup screenshots |
 

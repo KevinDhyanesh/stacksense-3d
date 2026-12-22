@@ -1,0 +1,127 @@
+import { Check, Lock, Undo2 } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import type { SpacePreset } from '@/engine'
+import { describeStep } from '@/loading/describe'
+import { isDone, nextBox, type LoadingSession } from '@/loading/session'
+
+/** A second press this soon is a double click or a held key, not a second box. */
+const REPEAT_MS = 700
+
+interface LoadingGuideProps {
+  session: LoadingSession
+  space: SpacePreset
+  /** False when this browser will not store the progress. */
+  saved: boolean
+  onConfirm: (id: string) => void
+  onUndo: () => void
+  onEnd: () => void
+}
+
+/** The panel a loader follows: one box at a time, confirm to lock it. */
+export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onEnd }: LoadingGuideProps) {
+  const [stopping, setStopping] = useState(false)
+  const lastPress = useRef(-Infinity)
+  const items = useMemo(() => session.lines.map((l) => l.item), [session.lines])
+  const steps = useMemo(() => {
+    const plan = { placements: session.placements, order: session.order, liftOver: session.liftOver }
+    return session.order.map((id) => describeStep(plan, items, space, id))
+  }, [session.placements, session.order, session.liftOver, items, space])
+
+  const id = nextBox(session)
+  const now = id === null ? null : steps[session.confirmed]
+  const after = steps[session.confirmed + 1]
+  const total = steps.length
+
+  const leftOut = new Map<string, number>()
+  for (const box of session.unplaced) {
+    const name = items.find((i) => box.startsWith(`${i.sku}#`))?.name ?? box
+    leftOut.set(name, (leftOut.get(name) ?? 0) + 1)
+  }
+
+  const confirm = (time: number) => {
+    if (id === null || time - lastPress.current < REPEAT_MS) return
+    lastPress.current = time
+    setStopping(false)
+    onConfirm(id)
+  }
+
+  return (
+    <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto border-r p-4" aria-label="Loading guide">
+      <div>
+        <h2 className="break-words text-sm font-medium">Loading {space.name} ({session.loadName})</h2>
+        <div className="mt-2 h-2 rounded bg-muted" role="progressbar" aria-label="Boxes loaded" aria-valuemin={0} aria-valuemax={total} aria-valuenow={session.confirmed}>
+          <div className="h-2 rounded bg-green-600" style={{ width: `${(session.confirmed / total) * 100}%` }} />
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">{session.confirmed} of {total} boxes loaded{space.kind !== 'pallet' && `. Left and right are as you face the ${space.kind === 'vehicle' ? 'cab' : 'end wall'}.`}</p>
+      </div>
+
+      {!saved && <p className="text-xs text-red-600" role="alert">This browser is not saving your progress. Keep this page open until loading is done.</p>}
+      {leftOut.size > 0 && (
+        <p className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+          Not in this load, no room: {[...leftOut].map(([name, n]) => `${n} × ${name}`).join(', ')}
+        </p>
+      )}
+
+      <div aria-live="polite">
+        {now ? (
+          <section className="rounded-lg border-2 border-green-600 p-3">
+            <p className="text-xs font-medium text-green-700">Step {now.step} of {total}</p>
+            <h3 className="mt-1 text-lg font-semibold leading-snug">{now.name}</h3>
+            <p className="text-sm text-muted-foreground">{now.size}, {now.weight}</p>
+            <ul className="mt-3 space-y-1 text-sm">
+              <li className="font-medium">{now.rest}</li>
+              <li>{now.front}</li>
+              <li>{now.side}</li>
+              <li>{now.turn}</li>
+            </ul>
+            {now.cautions.length > 0 && (
+              <ul className="mt-3 space-y-1 rounded-md bg-amber-50 p-2 text-sm text-amber-900">
+                {now.cautions.map((c) => <li key={c}>{c}</li>)}
+              </ul>
+            )}
+          </section>
+        ) : (
+          <section className="rounded-lg border-2 border-green-600 p-3">
+            <h3 className="text-lg font-semibold">{total === 1 ? 'The box is loaded' : `All ${total} boxes are loaded`}</h3>
+            {leftOut.size > 0 && <p className="mt-1 text-sm text-red-700">{session.unplaced.length} more did not fit and still need a vehicle.</p>}
+          </section>
+        )}
+      </div>
+
+      {isDone(session)
+        ? <Button size="lg" onClick={onEnd}><Check /> Finish loading</Button>
+        : <Button size="lg" onClick={(e) => confirm(e.timeStamp)}><Check /> {after ? 'Placed, next box' : 'Placed, last box'}</Button>}
+      <Button variant="outline" onClick={onUndo} disabled={session.confirmed === 0}><Undo2 /> Undo last</Button>
+
+      {after && <p className="text-xs text-muted-foreground">Next: {after.name}, {after.weight}</p>}
+
+      {session.confirmed > 0 && (
+        <details className="text-xs">
+          <summary className="cursor-pointer font-medium">Loaded and locked ({session.confirmed})</summary>
+          <ol className="mt-1 space-y-0.5">
+            {steps.slice(0, session.confirmed).reverse().map((s) => (
+              <li key={s.step} className="flex items-center gap-1.5 text-muted-foreground"><Lock className="size-3 shrink-0" /> {s.step}. {s.name}</li>
+            ))}
+          </ol>
+        </details>
+      )}
+
+      {!isDone(session) && (
+        <div className="mt-auto border-t pt-3 text-xs">
+          {stopping ? (
+            <div role="group" aria-label="Stop loading">
+              <p className="mb-2">Stop loading? The app will forget which boxes are already in.</p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setStopping(false)}>Keep loading</Button>
+                <Button size="sm" variant="destructive" onClick={onEnd}>Stop and forget</Button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="underline" onClick={() => (session.confirmed === 0 ? onEnd() : setStopping(true))}>Stop loading</button>
+          )}
+        </div>
+      )}
+    </aside>
+  )
+}

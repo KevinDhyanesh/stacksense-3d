@@ -1,14 +1,16 @@
-import { Upload } from 'lucide-react'
+import { Play, Upload } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { BILL_ACCEPT, estimateBoxes, readBill } from '@/bill/readFile'
 import { applyEstimates, buildRows, finishReview, MAX_BOXES_PER_LINE, needsEstimate, startNewProduct, type ReviewRow } from '@/bill/review'
 import { loadStore, saveStore } from '@/bill/store'
 import { Button } from '@/components/ui/button'
-import { SPACE_PRESETS, pack, suggestSmallestSpace, validatePlan, type LoadLine } from '@/engine'
+import { SPACE_PRESETS, loadingSequence, pack, suggestSmallestSpace, validatePlan, type LoadLine } from '@/engine'
 import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
+import { confirmBox, isDone, loadSession, nextBox, saveSession, startSession, undoLast, type LoadingSession } from '@/loading/session'
 import { BillReview } from '@/ui/BillReview'
 import { COLOURS, HEAVY_KG } from '@/ui/colours'
 import { LoadScene } from '@/ui/LoadScene'
+import { LoadingGuide } from '@/ui/LoadingGuide'
 import { StatsPanel } from '@/ui/StatsPanel'
 
 const SAMPLE_BILLS = [
@@ -19,26 +21,46 @@ const SAMPLE_BILLS = [
 export default function App() {
   const [store, setStore] = useState(() => loadStore())
   const catalog = useMemo(() => [...CATALOG, ...store.items], [store])
-  const [loadName, setLoadName] = useState('sample dispatch')
+  // Loading in progress. A refresh picks it up again, with the same bill and vehicle.
+  const [restored] = useState(() => loadSession())
+  const [session, setSession] = useState(restored.session)
+  const [progressLost, setProgressLost] = useState(restored.lost)
+  const [progressSaved, setProgressSaved] = useState(true)
+  const [loadName, setLoadName] = useState(session?.loadName ?? 'sample dispatch')
   const [bill, setBill] = useState<{ name: string; rows: ReviewRow[]; warning?: string } | null>(null)
   const [billNotice, setBillNotice] = useState<string | null>(null)
   const [reading, setReading] = useState<string | null>(null)
   const [billError, setBillError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const [presetId, setPresetId] = useState('tata-ace')
-  const [lines, setLines] = useState<LoadLine[]>(SAMPLE_LOAD)
+  const [presetId, setPresetId] = useState(session?.spaceId ?? 'tata-ace')
+  const [lines, setLines] = useState<LoadLine[]>(session?.lines ?? SAMPLE_LOAD)
   const [note, setNote] = useState<string | null>(null)
   const [showNumbers, setShowNumbers] = useState(false)
   const space = SPACE_PRESETS.find((p) => p.id === presetId)!
 
-  const plan = useMemo(() => pack(lines, space), [lines, space])
-  const result = useMemo(() => validatePlan(plan.placements, catalog, space), [plan, catalog, space])
+  const packed = useMemo(() => pack(lines, space), [lines, space])
+  const items = useMemo(() => lines.map((l) => l.item), [lines])
+  const sequence = useMemo(() => loadingSequence(packed.placements, items, space), [packed, items, space])
+  // While loading, the plan is the one that loading started with, never a fresh one.
+  const plan = session ?? packed
+  const order = session?.order ?? sequence.order
+  const current = session && nextBox(session)
+  const result = useMemo(() => validatePlan(plan.placements, items, space), [plan.placements, items, space])
   const totalBoxes = lines.reduce((s, l) => s + l.quantity, 0)
 
   // Step slider: how many boxes (in loading order) to show. Shows all boxes again whenever the plan changes.
-  const [step, setStep] = useState<{ plan: typeof plan; n: number } | null>(null)
-  const visible = step?.plan === plan ? step.n : plan.order.length
-  const setVisible = (n: number) => setStep({ plan, n })
+  const [step, setStep] = useState<{ plan: typeof packed; n: number } | null>(null)
+  const visible = step?.plan === packed ? step.n : order.length
+  const setVisible = (n: number) => setStep({ plan: packed, n })
+
+  const updateSession = (next: LoadingSession | null) => {
+    setSession(next)
+    setProgressSaved(saveSession(next))
+  }
+  const startLoading = () => {
+    setProgressLost(false)
+    updateSession(startSession({ loadName, space, lines, plan: packed }))
+  }
 
   const setQty = (sku: string, quantity: number) => {
     setNote(null)
@@ -115,7 +137,18 @@ export default function App() {
         </div>
       </header>
       <main className="grid min-h-0 flex-1 grid-cols-[360px_1fr]">
+        {session ? (
+          <LoadingGuide
+            session={session}
+            space={space}
+            saved={progressSaved}
+            onConfirm={(id) => updateSession(confirmBox(session, id))}
+            onUndo={() => updateSession(undoLast(session))}
+            onEnd={() => updateSession(null)}
+          />
+        ) : (
         <aside className="space-y-6 overflow-y-auto border-r p-4">
+          {progressLost && <p className="text-xs text-red-600" role="alert">The saved loading progress was damaged and could not be opened. Please start loading again.</p>}
           <section>
             <h2 className="mb-2 text-sm font-medium">Bill</h2>
             <input
@@ -212,8 +245,12 @@ export default function App() {
                 </li>
               ))}
             </ul>
+            <Button className="mt-3 w-full" onClick={startLoading} disabled={!result.valid || plan.placements.length === 0 || reading !== null || bill !== null}>
+              <Play /> Start loading
+            </Button>
           </section>
         </aside>
+        )}
 
         <div className="relative min-h-0">
           {bill && (
@@ -234,12 +271,13 @@ export default function App() {
             <LoadScene
               space={space}
               placements={plan.placements}
-              catalog={catalog}
-              order={plan.order}
-              visibleCount={visible}
+              catalog={items}
+              order={order}
+              visibleCount={session ? Math.min(session.confirmed + 1, order.length) : visible}
+              highlightId={session ? current : undefined}
               loadOnTop={result.stats.loadOnTop}
               showNumbers={showNumbers}
-              centreOfGravity={result.stats.centreOfGravity}
+              centreOfGravity={session && !isDone(session) ? null : result.stats.centreOfGravity}
             />
           </div>
           <div className="absolute left-3 top-3 rounded-md border bg-white/90 p-2 text-xs shadow-sm">
@@ -247,21 +285,25 @@ export default function App() {
               <span><span style={{ color: COLOURS.heavy }}>■</span> heavy (≥ {HEAVY_KG} kg)</span>
               <span><span style={{ color: COLOURS.fragile }}>■</span> fragile</span>
               <span><span style={{ color: COLOURS.normal }}>■</span> other</span>
-              <span>● centre of gravity</span>
+              <span>{current ? <><span style={{ color: COLOURS.highlight }}>■</span> load this now</> : '● centre of gravity'}</span>
             </div>
             <div className="mt-1 text-muted-foreground">Drag to rotate, scroll to zoom, hover a box for details.</div>
           </div>
           <div className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-md border bg-white/90 px-3 py-2 text-xs shadow-sm">
-            <span className="whitespace-nowrap">Loading step {visible} of {plan.order.length}</span>
+            {session ? (
+              <span className="flex-1">Only the boxes already loaded and the one to load now are shown.</span>
+            ) : (<>
+            <span className="whitespace-nowrap">Loading step {visible} of {order.length}</span>
             <input
               type="range"
               min={0}
-              max={plan.order.length}
+              max={order.length}
               value={visible}
               onChange={(e) => setVisible(Number(e.target.value))}
               className="flex-1"
               aria-label="Loading step"
             />
+            </>)}
             <label className="flex items-center gap-1 whitespace-nowrap">
               <input type="checkbox" checked={showNumbers} onChange={(e) => setShowNumbers(e.target.checked)} />
               Step numbers
