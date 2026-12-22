@@ -5,6 +5,7 @@ import { applyEstimates, buildRows, finishReview, MAX_BOXES_PER_LINE, needsEstim
 import { loadStore, saveStore } from '@/bill/store'
 import type { User } from '@/auth/client'
 import { Button } from '@/components/ui/button'
+import { DEMO } from '@/demo'
 import { SPACE_PRESETS, loadingSequence, pack, suggestSmallestSpace, validatePlan, type LoadLine, type Placement } from '@/engine'
 import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
 import { confirmBox, isDone, loadSession, nextBox, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from '@/loading/session'
@@ -15,6 +16,7 @@ import { LoadScene } from '@/ui/LoadScene'
 import { LoadingGuide } from '@/ui/LoadingGuide'
 import { StatsPanel } from '@/ui/StatsPanel'
 
+const SIGN_OUT = DEMO ? 'Exit demo' : 'Sign out'
 const SAMPLE_BILLS = [
   { label: 'Excel', url: '/samples/dispatch-bill.xlsx' },
   { label: 'photo', url: '/samples/dispatch-bill.jpg' },
@@ -178,10 +180,10 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
         <AccountMenu user={user} onSignOut={() => (unsaved ? setLeaving(true) : leave())} />
       </header>
       {leaving && (
-        <div role="group" aria-label="Sign out" className="flex flex-wrap items-center justify-end gap-3 bg-card px-5 pb-3 text-sm">
-          <p>{session ? 'Sign out? This browser is not saving, so the app will forget which boxes are in.' : 'Sign out? The bill and load on this screen will be lost.'}</p>
+        <div role="group" aria-label={SIGN_OUT} className="flex flex-wrap items-center justify-end gap-3 bg-card px-5 pb-3 text-sm">
+          <p>{session ? `${SIGN_OUT}? This browser is not saving, so the app will forget which boxes are in.` : `${SIGN_OUT}? The bill and load on this screen will be lost.`}</p>
           <Button variant="outline" autoFocus onClick={() => setLeaving(false)}>Stay</Button>
-          <Button variant="destructive" onClick={leave}>Sign out</Button>
+          <Button variant="destructive" onClick={leave}>{SIGN_OUT}</Button>
         </div>
       )}
       {signOutError && <p className="bg-card px-5 pb-2 text-sm text-danger" role="alert">{signOutError}</p>}
@@ -218,7 +220,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
               <Upload /> {reading ? 'Reading the bill...' : 'Upload a bill'}
             </Button>
             <p className="mt-2 text-xs text-muted-foreground">
-              Excel, CSV, PDF or photo. Or try a sample:{' '}
+              {DEMO ? 'Excel or CSV.' : 'Excel, CSV, PDF or photo.'} Or try a sample:{' '}
               {SAMPLE_BILLS.map((s, i) => (
                 <span key={s.url}>
                   {i > 0 && ', '}

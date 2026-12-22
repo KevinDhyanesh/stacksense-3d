@@ -48,6 +48,12 @@ npm run build     # type-check and production build
 npm run lint
 ```
 
+## Demo website
+
+`npm run build:demo` builds a public version into `dist` with no server, AI key or accounts: Excel and CSV bills,
+planning, loading and replanning all run in the visitor's browser. The sample photo shows a saved reading.
+Vercel uses this build (see `vercel.json`). Never add the AI key to Vercel: the demo does not use it.
+
 ## Project layout
 
 ```
