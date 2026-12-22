@@ -107,9 +107,12 @@ export default function App() {
 
   return (
     <div className="flex h-screen flex-col">
-      <header className="border-b px-6 py-3">
-        <h1 className="text-lg font-semibold">StackSense 3D</h1>
-        <p className="text-sm text-muted-foreground">Bill to a safer, space-efficient 3D loading plan. Upload a bill, check the items, see the plan.</p>
+      <header className="flex items-center gap-3 border-b px-6 py-3">
+        <img src="/logo.svg" alt="" className="size-10 shrink-0" />
+        <div>
+          <h1 className="text-lg font-semibold">StackSense 3D</h1>
+          <p className="text-sm text-muted-foreground">Bill to a safer, space-efficient 3D loading plan. Upload a bill, check the items, see the plan.</p>
+        </div>
       </header>
       <main className="grid min-h-0 flex-1 grid-cols-[360px_1fr]">
         <aside className="space-y-6 overflow-y-auto border-r p-4">
