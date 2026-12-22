@@ -14,8 +14,8 @@
 5. A double click on "Placed" must not confirm two boxes unseen.
 
 ## Tasks (each: failing test, code, passing test, commit)
-- [ ] **1.** `src/engine/sequence.ts` `loadingSequence(placements, catalog, space): { order: string[]; liftOver: string[] }`; stress test.
-- [ ] **2.** `src/loading/describe.ts` `describeStep(session, catalog, id): StepText`.
-- [ ] **3.** `src/loading/session.ts` `startSession`, `confirmBox`, `undoLast`, `nextBox`, `loadSession`, `saveSession`.
-- [ ] **4.** `src/ui/LoadingGuide.tsx`, `LoadScene` `highlightId`, locking in `App.tsx`.
-- [ ] **5.** Browser run, code review, README.
+- [x] **1.** `src/engine/sequence.ts` `loadingSequence(placements, catalog, space): { order: string[]; liftOver: string[] }`; stress test.
+- [x] **2.** `src/loading/describe.ts` `describeStep(session, catalog, id): StepText`.
+- [x] **3.** `src/loading/session.ts` `startSession`, `confirmBox`, `undoLast`, `nextBox`, `loadSession`, `saveSession`.
+- [x] **4.** `src/ui/LoadingGuide.tsx`, `LoadScene` `highlightId`, locking in `App.tsx`.
+- [x] **5.** Browser run, code review, README.

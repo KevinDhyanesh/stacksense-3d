@@ -51,9 +51,9 @@ function problems(ps: Placement[], items: ItemType[], space: typeof ace, seq: Re
     if (blocked !== seq.liftOver.includes(id)) out.push(`${id} blocked=${blocked} but reported ${!blocked}`)
   })
   // Loading can stop at any moment, so every part-load has to be sound too.
-  for (const share of [0.25, 0.5, 0.75]) {
-    const part = seq.order.slice(0, Math.ceil(seq.order.length * share)).map((id) => byId.get(id)!)
-    if (!validatePlan(part, items, space).valid) out.push(`part-load ${share} is not valid`)
+  for (let n = 1; n < seq.order.length; n++) {
+    const part = seq.order.slice(0, n).map((id) => byId.get(id)!)
+    if (!validatePlan(part, items, space).valid) out.push(`part-load of ${n} is not valid`)
   }
   return out
 }
@@ -68,12 +68,11 @@ describe('loadingSequence on packed loads', () => {
 
   it('500 seeded loads of catalog goods: supports first, never blocked', () => {
     const rng = createRng(5)
-    const spaces = SPACE_PRESETS.filter((p) => p.kind !== 'container')
     const failures: string[] = []
     let lifted = 0
     let packerBlocked = 0
     for (let i = 0; i < 500; i++) {
-      const space = rng.pick(spaces)
+      const space = rng.pick(SPACE_PRESETS)
       const lines: LoadLine[] = Array.from({ length: rng.int(1, 7) }, (_, k) => ({ item: { ...rng.pick(CATALOG), sku: `S${k}` }, quantity: rng.int(1, 8) }))
       const items = lines.map((l) => l.item)
       const r = pack(lines, space)

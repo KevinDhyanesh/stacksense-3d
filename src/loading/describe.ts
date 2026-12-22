@@ -14,6 +14,7 @@ export interface StepText {
   front: string
   /** Distance from the nearer side, left and right as seen facing the front. */
   side: string
+  /** Its three sizes as it stands, so there is no doubt which side goes where. */
   turn: string
   cautions: string[]
 }
@@ -45,7 +46,7 @@ export function describeStep(plan: Pick<LoadingSession, 'placements' | 'order' |
   if (plan.liftOver.includes(id)) cautions.push('An earlier box is in the way. Lift this one over it.')
   if (item.fragile) cautions.push('Fragile. Only fragile boxes may go on top.')
   if (item.weight >= HEAVY_KG) cautions.push(`Heavy, ${item.weight} kg. Get help to lift it.`)
-  if (!p.orientation.endsWith('H')) cautions.push(`Lay it on its side, so it stands ${cm(box.dz)} cm high.`)
+  if (!p.orientation.endsWith('H')) cautions.push(p.orientation.endsWith('L') ? 'Stand it on its end.' : 'Lay it on its side.')
   else if (item.allowedOrientations.every((o) => o.endsWith('H'))) cautions.push('Keep it upright.')
   if (item.estimated) cautions.push('The size or weight is an estimate. Check that it fits.')
 
@@ -57,7 +58,7 @@ export function describeStep(plan: Pick<LoadingSession, 'placements' | 'order' |
     rest: under.length > 0 ? `On top of ${new Intl.ListFormat('en-GB').format(under)}` : 'On the floor',
     front: from(box.x, EDGE[space.kind]),
     side: right < box.y ? from(right, `right ${sideEdge}`) : from(box.y, `left ${sideEdge}`),
-    turn: box.dx === box.dy ? 'Square base, either way round' : box.dx > box.dy ? 'Long side from front to back' : 'Long side across the width',
+    turn: box.dx === box.dy ? `Either way round, ${cm(box.dz)} cm high` : `${cm(box.dx)} cm front to back, ${cm(box.dy)} cm across, ${cm(box.dz)} cm high`,
     cautions,
   }
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getPreset, type ItemType, type Placement } from '@/engine'
 import { describeStep } from './describe'
 
-const carton: ItemType = { sku: 'C', name: 'Biscuits', length: 600, width: 400, height: 300, weight: 8, fragile: false, crushLimit: 100, allowedOrientations: ['LWH', 'WLH', 'LHW'] }
+const carton: ItemType = { sku: 'C', name: 'Biscuits', length: 600, width: 400, height: 300, weight: 8, fragile: false, crushLimit: 100, allowedOrientations: ['LWH', 'WLH', 'LHW', 'WHL', 'HWL'] }
 const glass: ItemType = { ...carton, sku: 'G', name: 'Glass jars', weight: 30, fragile: true, estimated: true, allowedOrientations: ['LWH', 'WLH'] }
 const at = (id: string, sku: string, x: number, y: number, z: number, orientation: Placement['orientation'] = 'LWH'): Placement => ({ id, sku, x, y, z, orientation })
 const say = (ps: Placement[], id: string, spaceId = 'tata-ace', liftOver: string[] = []) =>
@@ -13,12 +13,12 @@ describe('describeStep', () => {
     expect(say([at('a', 'C', 0, 0, 0)], 'a')).toMatchObject({
       step: 1, name: 'Biscuits', size: '60 × 40 × 30 cm', weight: '8 kg',
       rest: 'On the floor', front: 'Against the cab wall', side: 'Against the left wall',
-      turn: 'Long side from front to back', cautions: [],
+      turn: '60 cm front to back, 40 cm across, 30 cm high', cautions: [],
     })
   })
   it('gives distances in centimetres', () => {
     expect(say([at('a', 'C', 1204, 255, 0, 'WLH')], 'a')).toMatchObject({
-      front: '120 cm from the cab wall', side: '26 cm from the left wall', turn: 'Long side across the width',
+      front: '120 cm from the cab wall', side: '26 cm from the left wall', turn: '40 cm front to back, 60 cm across, 30 cm high',
     })
   })
   it('measures from the right wall when the box is nearer to it', () => {
@@ -31,7 +31,9 @@ describe('describeStep', () => {
     expect(say(ps, 'b').rest).toBe('On the floor')
   })
   it('says how to tip a box that does not stand upright', () => {
-    expect(say([at('a', 'C', 0, 0, 0, 'LHW')], 'a').cautions).toEqual(['Lay it on its side, so it stands 40 cm high.'])
+    expect(say([at('a', 'C', 0, 0, 0, 'LHW')], 'a')).toMatchObject({ turn: '60 cm front to back, 30 cm across, 40 cm high', cautions: ['Lay it on its side.'] })
+    expect(say([at('a', 'C', 0, 0, 0, 'WHL')], 'a')).toMatchObject({ turn: '40 cm front to back, 30 cm across, 60 cm high', cautions: ['Stand it on its end.'] })
+    expect(say([at('a', 'C', 0, 0, 0, 'HWL')], 'a')).toMatchObject({ turn: '30 cm front to back, 40 cm across, 60 cm high', cautions: ['Stand it on its end.'] })
   })
   it('warns about fragile, heavy, upright-only and estimated boxes', () => {
     expect(say([at('g', 'G', 0, 0, 0)], 'g').cautions).toEqual([

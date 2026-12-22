@@ -1,12 +1,12 @@
 import { Play, Upload } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BILL_ACCEPT, estimateBoxes, readBill } from '@/bill/readFile'
 import { applyEstimates, buildRows, finishReview, MAX_BOXES_PER_LINE, needsEstimate, startNewProduct, type ReviewRow } from '@/bill/review'
 import { loadStore, saveStore } from '@/bill/store'
 import { Button } from '@/components/ui/button'
 import { SPACE_PRESETS, loadingSequence, pack, suggestSmallestSpace, validatePlan, type LoadLine } from '@/engine'
 import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
-import { confirmBox, isDone, loadSession, nextBox, saveSession, startSession, undoLast, type LoadingSession } from '@/loading/session'
+import { confirmBox, isDone, loadSession, nextBox, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from '@/loading/session'
 import { BillReview } from '@/ui/BillReview'
 import { COLOURS, HEAVY_KG } from '@/ui/colours'
 import { LoadScene } from '@/ui/LoadScene'
@@ -57,6 +57,21 @@ export default function App() {
     setSession(next)
     setProgressSaved(saveSession(next))
   }
+  // Another tab moved the same load on: follow it, so an old tab cannot save old progress over it.
+  useEffect(() => {
+    const follow = (e: StorageEvent) => {
+      if (e.key !== SESSION_KEY) return
+      const { session: latest, lost } = loadSession()
+      if (lost) return
+      setSession(latest)
+      if (!latest) return
+      setLoadName(latest.loadName)
+      setPresetId(latest.spaceId)
+      setLines(latest.lines)
+    }
+    window.addEventListener('storage', follow)
+    return () => window.removeEventListener('storage', follow)
+  }, [])
   const startLoading = () => {
     setProgressLost(false)
     updateSession(startSession({ loadName, space, lines, plan: packed }))
@@ -253,7 +268,7 @@ export default function App() {
         )}
 
         <div className="relative min-h-0">
-          {bill && (
+          {bill && !session && (
             <BillReview
               billName={bill.name}
               rows={bill.rows}

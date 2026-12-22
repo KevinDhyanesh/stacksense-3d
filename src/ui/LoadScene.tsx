@@ -3,9 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { Edges, Grid, Html, OrbitControls } from '@react-three/drei'
 import { orientedDims, type ItemType, type Placement, type SpacePreset } from '@/engine'
 import { categoryOf, COLOURS } from './colours'
-
-/** Metres per engine millimetre. The scene works in metres so the camera and grid stay sane. */
-const S = 0.001
+import { S, toScene } from './scene'
 
 export interface LoadSceneProps {
   space: SpacePreset
@@ -25,7 +23,7 @@ export interface LoadSceneProps {
 
 /**
  * 3D view of a space and its placements. Engine axes map to three.js as:
- * engine x (length) -> x, engine y (width) -> z, engine z (height) -> y (up).
+ * engine x (length) -> x, engine y (width) -> z reversed, engine z (height) -> y (up). See toScene.
  * The front wall (cab) is at engine x = 0, on the left of the default camera view.
  */
 export function LoadScene(props: LoadSceneProps) {
@@ -65,7 +63,7 @@ export function LoadScene(props: LoadSceneProps) {
           const d = orientedDims(item, p.orientation)
           const isHover = hovered === p.id
           const isLatest = highlightId === undefined ? n === visibleCount && visibleCount < placements.length : p.id === highlightId
-          const pos: [number, number, number] = [(p.x + d.dx / 2) * S, (p.z + d.dz / 2) * S, (p.y + d.dy / 2) * S]
+          const pos = toScene(space, { x: p.x + d.dx / 2, y: p.y + d.dy / 2, z: p.z + d.dz / 2 })
           return (
             <mesh
               key={p.id}
@@ -109,11 +107,16 @@ export function LoadScene(props: LoadSceneProps) {
         <Html position={[0, H + 0.05, W / 2]} center className="pointer-events-none select-none whitespace-nowrap text-[11px] text-slate-500">
           {space.kind === 'vehicle' ? 'Front (cab)' : 'Back'}
         </Html>
+        {(['Left', 'Right'] as const).map((side) => (
+          <Html key={side} position={toScene(space, { x: space.length / 2, y: side === 'Left' ? 0 : space.width, z: space.height + 50 })} center className="pointer-events-none select-none whitespace-nowrap text-[11px] text-slate-500">
+            {side}
+          </Html>
+        ))}
         </>)}
 
         {/* Centre of gravity: a small sphere on the floor plus a dashed line up to its height */}
         {centreOfGravity && visibleCount >= placements.length && (
-          <group position={[centreOfGravity.x * S, 0, centreOfGravity.y * S]}>
+          <group position={toScene(space, { ...centreOfGravity, z: 0 })}>
             {/* Drawn on top of the boxes (no depth test) so it is visible inside the load */}
             <mesh position={[0, centreOfGravity.z * S, 0]} raycast={() => null} renderOrder={10}>
               <sphereGeometry args={[span * 0.012, 16, 16]} />
