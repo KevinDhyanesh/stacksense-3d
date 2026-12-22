@@ -1,6 +1,6 @@
 # Public demo website: design
 
-**Why.** KEV wants a link anyone can open. The local app cannot be hosted as it is: the AI key, the
+**Why.** The project needs a link anyone can open. The local app cannot be hosted as it is: the AI key, the
 accounts file and the localhost-only API must never be on a public server.
 
 **Approach (chosen).** A static build of the same app, switched on with `VITE_DEMO=1`. There is no server,

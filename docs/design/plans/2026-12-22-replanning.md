@@ -1,7 +1,7 @@
 # Replanning: implementation plan
 
 **Goal:** Report a missing box while loading and get a valid plan with as few changes as possible.
-**Spec:** `docs/superpowers/specs/2026-12-22-replanning-design.md`
+**Spec:** `docs/design/specs/2026-12-22-replanning-design.md`
 
 ## Constraints
 - Confirmed boxes keep position and order. Every result passes the validator after every single box.
