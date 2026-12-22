@@ -39,6 +39,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
   /** What Clear removed, so it can be put back. */
   const [cleared, setCleared] = useState<{ loadName: string; lines: LoadLine[] } | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  const [leaving, setLeaving] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [showNumbers, setShowNumbers] = useState(false)
   const space = SPACE_PRESETS.find((p) => p.id === presetId)!
@@ -81,6 +82,9 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
     window.addEventListener('storage', follow)
     return () => window.removeEventListener('storage', follow)
   }, [])
+  /** Work that signing out would throw away. Loading progress is normally saved in the browser. */
+  const unsaved = session ? !progressSaved : bill !== null || lines !== SAMPLE_LOAD
+  const leave = () => void onSignOut().catch((e: Error) => setSignOutError(e.message))
   const startLoading = () => {
     setProgressLost(false)
     updateSession(startSession({ loadName, space, lines, plan: packed }))
@@ -171,10 +175,17 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
       <header className="flex items-center gap-3 bg-card px-4 py-2 md:px-5">
         <img src="/logo.svg" alt="" className="size-10 shrink-0" />
         <h1 className="font-display text-base sm:text-lg">StackSense 3D</h1>
-        <AccountMenu user={user} onSignOut={() => void onSignOut().catch((e: Error) => setSignOutError(e.message))} />
+        <AccountMenu user={user} onSignOut={() => (unsaved ? setLeaving(true) : leave())} />
       </header>
+      {leaving && (
+        <div role="group" aria-label="Sign out" className="flex flex-wrap items-center justify-end gap-3 bg-card px-5 pb-3 text-sm">
+          <p>{session ? 'Sign out? This browser is not saving, so the app will forget which boxes are in.' : 'Sign out? The bill and load on this screen will be lost.'}</p>
+          <Button variant="outline" autoFocus onClick={() => setLeaving(false)}>Stay</Button>
+          <Button variant="destructive" onClick={leave}>Sign out</Button>
+        </div>
+      )}
       {signOutError && <p className="bg-card px-5 pb-2 text-sm text-danger" role="alert">{signOutError}</p>}
-      <main className="grid min-h-0 flex-1 grid-rows-[42dvh_minmax(0,1fr)] md:grid-cols-[380px_minmax(0,1fr)] md:grid-rows-1">
+      <main className={`grid min-h-0 flex-1 ${session ? 'grid-rows-[30dvh_minmax(0,1fr)]' : 'grid-rows-[42dvh_minmax(0,1fr)]'} md:grid-cols-[380px_minmax(0,1fr)] md:grid-rows-1`}>
         {session ? (
           <LoadingGuide
             session={session}

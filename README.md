@@ -33,8 +33,10 @@ Check the API with <http://localhost:5173/api/health>.
 ## Signing in
 
 The first person to open the app creates the manager account. A manager can then add the rest of the crew
-with **Add crew**. Accounts are kept in `local-data/users.json` on this computer only, which is gitignored.
-Passwords are stored as salted scrypt hashes, and a sign-in lasts 12 hours. If the manager forgets the
+with **Add crew**. Accounts are kept in `.stacksense-3d\users.json` in your Windows user folder, on this
+computer only and outside the project, so they are never served to a browser or put on GitHub.
+Passwords are stored as salted scrypt hashes, and a sign-in lasts 12 hours. If someone forgets their
+password, the manager removes them and adds them again. If the manager forgets the
 password, stop the app, delete that file and create the accounts again. Bills, products and loading progress are not affected.
 
 Other commands:

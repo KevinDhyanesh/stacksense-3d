@@ -90,17 +90,17 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
             <p className="font-display text-sm text-success">Step {now.step} of {total}</p>
             <h3 className="mt-1 text-lg font-semibold leading-snug">{now.name}</h3>
             <p className="text-sm text-muted-foreground">{now.size}, {now.weight}</p>
+            {now.cautions.length > 0 && (
+              <ul className="mt-2 space-y-1 text-sm text-warning">
+                {now.cautions.map((c) => <li key={c}>{c}</li>)}
+              </ul>
+            )}
             <ul className="mt-3 space-y-1 text-sm">
               <li className="font-medium">{now.rest}</li>
               <li>{now.front}</li>
               <li>{now.side}</li>
               <li>{now.turn}</li>
             </ul>
-            {now.cautions.length > 0 && (
-              <ul className="mt-3 space-y-1 text-sm text-warning">
-                {now.cautions.map((c) => <li key={c}>{c}</li>)}
-              </ul>
-            )}
           </section>
         ) : (
           <section className="rounded-lg border-2 border-success p-3">

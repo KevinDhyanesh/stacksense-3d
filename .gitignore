@@ -27,6 +27,3 @@ dist-ssr
 .env
 .env.*
 !.env.example
-
-# Warehouse user accounts, kept on this computer only
-local-data/

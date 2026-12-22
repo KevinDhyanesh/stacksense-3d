@@ -66,7 +66,7 @@ export function LoadScene(props: LoadSceneProps) {
       <BlueprintLights span={span} />
       <Blueprint ground={-model.ground} ceiling={span * 1.6 + 2.5} fade={Math.max(16, span * 3.2)} keep={[-L / 2 - model.front, L / 2, W / 2]} />
       <group position={[-L / 2, 0, -W / 2]}>
-        <ModelView key={space.id} model={model} />
+        <ModelView key={space.id} model={model} seeThrough={W} />
         {/* The loading space itself. On open decks its top is the height limit. */}
         <mesh position={[L / 2, H / 2, W / 2]} raycast={() => null}>
           <boxGeometry args={[L, H, W]} />

@@ -10,7 +10,8 @@ import { S } from '@/ui/scene'
  * Nothing may enter the loading space itself (see models.test.ts). What is outside it is drawn
  * to look like the real thing and is approximate.
  */
-export type Finish = 'paint' | 'trim' | 'glass' | 'metal' | 'headlamp' | 'taillamp' | 'wall'
+export type Finish = 'paint' | 'trim' | 'glass' | 'metal' | 'headlamp' | 'taillamp' | 'wall' | 'sideNear' | 'sideFar'
+/** sideNear is the drop side at z = 0, sideFar the one across. They are apart so the one in front of the load can turn clear. */
 export interface Piece { finish: Finish; geometry: BufferGeometry; edges: boolean }
 export interface SpaceModel {
   pieces: Piece[]
@@ -108,9 +109,10 @@ function buildTruck({ L, W, H }: Size, spec: TruckSpec): SpaceModel {
   bothSides((side, z) => {
     const inner: P2 = side < 0 ? [z - BOARD, z] : [z, z + BOARD]
     const outer: P2 = side < 0 ? [z - BOARD - 0.02, z - BOARD] : [z + BOARD, z + BOARD + 0.02]
-    kit.block('paint', [0, L], [0, spec.sides], inner)
+    const board = side < 0 ? 'sideNear' : 'sideFar'
+    kit.block(board, [0, L], [0, spec.sides], inner)
     const ribs = Math.round(L / 0.45)
-    for (let i = 0; i <= ribs; i++) kit.block('paint', [(L * i) / ribs - 0.02, (L * i) / ribs + 0.02], [0.02, spec.sides - 0.02], outer)
+    for (let i = 0; i <= ribs; i++) kit.block(board, [(L * i) / ribs - 0.02, (L * i) / ribs + 0.02], [0.02, spec.sides - 0.02], outer)
     kit.block('metal', [0, L], [spec.sides, spec.sides + 0.025], inner)
     for (let i = 0; i < spec.posts; i++) {
       const x = (L * i) / (spec.posts - 1)

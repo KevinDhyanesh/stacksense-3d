@@ -7,9 +7,20 @@ const MAX_DESCRIPTIONS = 100
 const NO_KEY_ESTIMATE = 'No AI key, so new products have no size estimate. Type the sizes in.'
 const NO_KEY = 'Photo and PDF bills need an AI key. Add AI_API_KEY to the .env file and restart, or upload the bill as Excel.'
 
+const LOCAL = ['localhost', '127.0.0.1', '[::1]']
+const isLocal = (url: string) => URL.canParse(url) && LOCAL.includes(new URL(url).hostname)
+
 /** Builds the local API around the user accounts and an AI provider, or null when no key is set. */
 export function createApp(provider: AiProvider | null, auth: Auth) {
   const app = express()
+
+  // Only pages opened on this computer may talk to the API. Without this, a web page anywhere could
+  // point its own name at 127.0.0.1 and make itself the manager.
+  app.use((req, _res, next) => {
+    const origin = req.headers.origin
+    if (!isLocal(`http://${req.headers.host}`) || (origin !== undefined && !isLocal(origin))) throw new AiError('StackSense only answers on this computer.', 403)
+    next()
+  })
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, aiKeyConfigured: provider !== null })

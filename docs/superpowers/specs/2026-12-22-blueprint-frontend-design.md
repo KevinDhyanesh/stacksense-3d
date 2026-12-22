@@ -13,7 +13,7 @@
 - `src/world/`: floor and ceiling grid shader, stars, cursor glow; the models; the start scene.
 - Models are built from each preset's own numbers, so the walls always fit the boxes. Nothing of a model may enter the loading space (tested). Vehicle parts outside the loading space are approximate.
 - `src/ui/StartPage.tsx`: start, then sign in. The button works at once, nobody has to wait for the animation.
-- `server/auth.ts`: accounts live in `local-data/users.json` on this computer only. The first person makes the manager account, and a manager adds the others. Passwords are stored as salted scrypt hashes. The session is an HttpOnly cookie that lasts 12 hours. Reading bills needs a sign-in.
+- `server/auth.ts`: accounts live in the user's own folder on this computer (`~/.stacksense-3d/users.json`), outside the project, because Vite serves project files to the browser. The API answers only pages on this computer. The first person makes the manager account, and a manager adds the others. Passwords are stored as salted scrypt hashes. The session is an HttpOnly cookie that lasts 12 hours. Reading bills needs a sign-in.
 
 ## Rules
 - Reduced motion: no drift, no drawing, no sliding. Everything is simply there.

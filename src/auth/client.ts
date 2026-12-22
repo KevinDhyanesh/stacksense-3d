@@ -22,4 +22,5 @@ export const signIn = async (username: string, password: string) => (await call<
 export const makeFirstAccount = async (user: NewUser) => (await call<{ user: User }>('setup', user)).user
 export const signOut = () => call('logout', {})
 export const listUsers = async () => (await call<{ users: User[] }>('users')).users
+export const removeUser = (username: string) => call('users/remove', { username })
 export const addUser = async (user: NewUser) => (await call<{ user: User }>('users', user)).user

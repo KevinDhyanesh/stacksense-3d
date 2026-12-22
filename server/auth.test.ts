@@ -1,5 +1,5 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import type { Server } from 'node:http'
+import { request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -110,6 +110,36 @@ describe('warehouse accounts', () => {
     expect((await worker('/auth/users', { ...loader, username: 'friend' })).status).toBe(403)
     expect((await worker('/auth/users')).status).toBe(403)
     expect(JSON.stringify((await manager('/auth/users')).body)).not.toMatch(/hash|salt/)
+  })
+  it('removes a worker and ends their session, but never the manager', async () => {
+    const manager = browser()
+    await manager('/auth/setup', boss)
+    await manager('/auth/users', loader)
+    const worker = browser()
+    await worker('/auth/login', loader)
+    expect((await worker('/auth/users/remove', { username: 'loader' })).status).toBe(403)
+    expect((await manager('/auth/users/remove', { username: 'boss' })).status).toBe(400)
+    expect((await manager('/auth/users/remove', { username: 'loader' })).status).toBe(200)
+    expect((await worker('/auth/me')).body.user).toBeNull()
+    expect((await browser()('/auth/login', loader)).status).toBe(401)
+    expect((await manager('/auth/users/remove', { username: 'loader' })).status).toBe(404)
+  })
+  it('answers only pages on this computer', async () => {
+    const send = (headers: Record<string, string>) => new Promise<number>((done, fail) => {
+      const { port } = server.address() as AddressInfo
+      const req = request({ port, host: '127.0.0.1', method: 'POST', path: '/api/auth/setup', headers: { 'Content-Type': 'application/json', ...headers } }, (res) => { res.resume(); done(res.statusCode!) })
+      req.on('error', fail)
+      req.end(JSON.stringify(boss))
+    })
+    expect(await send({ Host: 'evil.example:8787' })).toBe(403)
+    expect(await send({ Origin: 'http://evil.example' })).toBe(403)
+    expect(await send({ Origin: 'null' })).toBe(403)
+    expect(await send({ Host: 'localhost:5173', Origin: 'http://localhost:5173' })).toBe(201)
+  })
+  it('tells a signed-out person the reason even after a big photo', async () => {
+    const res = await fetch(`${url}/extract`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: new Uint8Array(6_000_000) })
+    expect(res.status).toBe(401)
+    expect((await res.json() as { error: string }).error).toMatch(/sign in again/)
   })
   it('refuses weak or odd input', async () => {
     const a = browser()
