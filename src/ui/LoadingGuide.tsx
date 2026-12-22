@@ -1,9 +1,11 @@
-import { Check, Lock, Undo2 } from 'lucide-react'
+import { Check, Lock, MapPin, PackageX, Undo2 } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
-import type { SpacePreset } from '@/engine'
+import { skuOf, type Placement, type SpacePreset } from '@/engine'
 import { describeStep } from '@/loading/describe'
-import { isDone, nextBox, type LoadingSession } from '@/loading/session'
+import { isDone, mayBeMissing, nextBox, type LoadingSession } from '@/loading/session'
+import { MisplacedPanel } from './MisplacedPanel'
+import { MissingPanel } from './MissingPanel'
 
 /** A second press this soon is a double click, not a second box. */
 const REPEAT_MS = 700
@@ -20,12 +22,19 @@ interface LoadingGuideProps {
   saved: boolean
   onConfirm: (id: string) => void
   onUndo: () => void
+  /** The loader accepted a new plan without the missing boxes. */
+  onReplan: (next: LoadingSession) => void
+  /** Shows the box in 3D where the loader says it is. Null goes back to the plan. */
+  onPreview: (at: Placement | null) => void
   onEnd: () => void
 }
 
 /** The panel a loader follows: one box at a time, confirm to lock it. */
-export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onEnd }: LoadingGuideProps) {
+export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onReplan, onPreview, onEnd }: LoadingGuideProps) {
   const [stopping, setStopping] = useState(false)
+  /** A problem being reported. Tied to the box, so the panel closes when the step changes. */
+  const [report, setReport] = useState<{ id: string; kind: 'missing' | 'misplaced' } | null>(null)
+  const reporting = report?.id === nextBox(session) ? report?.kind : undefined
   const lastPress = useRef(-Infinity)
   const items = useMemo(() => session.lines.map((l) => l.item), [session.lines])
   const steps = useMemo(() => {
@@ -38,9 +47,10 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onEnd }
   const after = steps[session.confirmed + 1]
   const total = steps.length
 
+  const itemName = (sku: string) => items.find((i) => i.sku === sku)?.name ?? sku
   const leftOut = new Map<string, number>()
   for (const box of session.unplaced) {
-    const name = items.find((i) => box.startsWith(`${i.sku}#`))?.name ?? box
+    const name = itemName(skuOf(box))
     leftOut.set(name, (leftOut.get(name) ?? 0) + 1)
   }
 
@@ -56,7 +66,7 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onEnd }
       <div>
         <h2 className="break-words text-sm font-medium">Loading {space.name} ({session.loadName})</h2>
         <div className="mt-2 h-2 rounded bg-muted" role="progressbar" aria-label="Boxes loaded" aria-valuemin={0} aria-valuemax={total} aria-valuenow={session.confirmed}>
-          <div className="h-2 rounded bg-green-600" style={{ width: `${(session.confirmed / total) * 100}%` }} />
+          <div className="h-2 rounded bg-green-600" style={{ width: `${total > 0 ? (session.confirmed / total) * 100 : 100}%` }} />
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{session.confirmed} of {total} boxes loaded. Left and right are as you face the {FACING[space.kind]}.</p>
       </div>
@@ -65,6 +75,12 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onEnd }
       {leftOut.size > 0 && (
         <p className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700">
           Not in this load, no room: {[...leftOut].map(([name, n]) => `${n} × ${name}`).join(', ')}
+        </p>
+      )}
+
+      {session.missing.length > 0 && (
+        <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+          Reported missing: {session.missing.map((m) => `${m.count} × ${itemName(m.sku)}`).join(', ')}
         </p>
       )}
 
@@ -88,17 +104,42 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onEnd }
           </section>
         ) : (
           <section className="rounded-lg border-2 border-green-600 p-3">
-            <h3 className="text-lg font-semibold">{total === 1 ? 'The box is loaded' : `All ${total} boxes are loaded`}</h3>
+            <h3 className="text-lg font-semibold">{total === 0 ? 'Nothing left to load' : total === 1 ? 'The box is loaded' : `All ${total} boxes are loaded`}</h3>
             {leftOut.size > 0 && <p className="mt-1 text-sm text-red-700">{session.unplaced.length} more did not fit and still need a vehicle.</p>}
           </section>
         )}
       </div>
 
+      {id !== null && reporting === 'misplaced' ? (
+        <MisplacedPanel
+          key={id}
+          id={id}
+          session={session}
+          space={space}
+          onPreview={onPreview}
+          onAccept={(next) => { setReport(null); onReplan(next) }}
+          onCancel={() => setReport(null)}
+        />
+      ) : id !== null && reporting === 'missing' ? (
+        <MissingPanel
+          key={id}
+          session={session}
+          space={space}
+          most={mayBeMissing(session, space)}
+          onAccept={(next) => { setReport(null); onReplan(next) }}
+          onCancel={() => setReport(null)}
+        />
+      ) : (<>
       {/* Different keys, so a press meant for the last box cannot land on Finish. */}
       {id === null
         ? <Button key="finish" size="lg" onKeyDown={ignoreHeldKey} onClick={(e) => press(e.timeStamp, onEnd)}><Check /> Finish loading</Button>
         : <Button key="placed" size="lg" onKeyDown={ignoreHeldKey} onClick={(e) => press(e.timeStamp, () => onConfirm(id))}><Check /> {after ? 'Placed, next box' : 'Placed, last box'}</Button>}
       <Button variant="outline" onClick={onUndo} disabled={session.confirmed === 0}><Undo2 /> Undo last</Button>
+      {id !== null && (<>
+        <Button variant="outline" onClick={() => setReport({ id, kind: 'misplaced' })}><MapPin /> I put it somewhere else</Button>
+        <Button variant="outline" onClick={() => setReport({ id, kind: 'missing' })}><PackageX /> This box is missing</Button>
+      </>)}
+      </>)}
 
       {after && <p className="text-xs text-muted-foreground">Next: {after.name}, {after.weight}</p>}
 

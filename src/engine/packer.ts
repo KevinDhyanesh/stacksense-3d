@@ -18,13 +18,26 @@ export interface PackResult {
   placements: Placement[]
   /** Box ids that could not be placed, in packing order. */
   unplaced: string[]
-  /** Box ids in the order the packer placed them. This is also the loading order. */
+  /** Box ids in the order the packer placed them. For the order to load in, see loadingSequence. */
   order: string[]
+  /** How many positions were tried, to compare the work different approaches do. */
+  tried: number
 }
 
 export interface PackOptions extends Partial<ValidationOptions> {
   /** Shift the finished load so its centre of gravity is as close to the middle as the walls allow. Default true. */
   centreLoad?: boolean
+  /** Boxes that keep their place. The rest is packed around them, and the load is not centred. */
+  fixed?: Placement[]
+  /** Where to start from, in place of the front left corner. The load is then not centred. */
+  corner?: { x: number; y: number }
+  /** Ids of fixed boxes already in the vehicle. New boxes must be reachable from the door past them. */
+  loaded?: string[]
+}
+
+export interface PackBox {
+  id: string
+  item: ItemType
 }
 
 interface Placed {
@@ -52,21 +65,28 @@ interface Candidate {
  * up on top. Within a group, heavier first, then larger base, then sku and copy number so the
  * order is fully deterministic.
  */
-export function packingOrder(lines: LoadLine[]): { id: string; item: ItemType }[] {
-  const boxes: { id: string; item: ItemType; n: number }[] = []
+export function packingOrder(lines: LoadLine[]): PackBox[] {
+  const boxes: PackBox[] = []
   for (const { item, quantity } of lines) {
-    for (let n = 1; n <= quantity; n++) boxes.push({ id: `${item.sku}#${n}`, item, n })
+    for (let n = 1; n <= quantity; n++) boxes.push({ id: `${item.sku}#${n}`, item })
   }
-  boxes.sort((a, b) => {
+  return sortForPacking(boxes)
+}
+
+/** Product of a box id, e.g. "SKU123" for "SKU123#2". */
+export const skuOf = (id: string) => id.slice(0, id.lastIndexOf('#'))
+const copyOf = (id: string) => Number(id.slice(id.lastIndexOf('#') + 1))
+
+export function sortForPacking(boxes: PackBox[]): PackBox[] {
+  return [...boxes].sort((a, b) => {
     if (a.item.fragile !== b.item.fragile) return a.item.fragile ? 1 : -1
     if (a.item.weight !== b.item.weight) return b.item.weight - a.item.weight
     const baseA = a.item.length * a.item.width
     const baseB = b.item.length * b.item.width
     if (baseA !== baseB) return baseB - baseA
     if (a.item.sku !== b.item.sku) return a.item.sku < b.item.sku ? -1 : 1
-    return a.n - b.n
+    return copyOf(a.id) - copyOf(b.id)
   })
-  return boxes.map(({ id, item }) => ({ id, item }))
 }
 
 /**
@@ -82,6 +102,11 @@ export function packingOrder(lines: LoadLine[]): { id: string; item: ItemType }[
  * Every result must still pass `validatePlan`; the stress tests check that.
  */
 export function pack(lines: LoadLine[], space: SpacePreset, options: PackOptions = {}): PackResult {
+  return packBoxes(packingOrder(lines), space, options)
+}
+
+/** Packs boxes in the order given, around `fixed` boxes when there are any. The result includes the fixed boxes. */
+export function packBoxes(boxes: PackBox[], space: SpacePreset, options: PackOptions & { items?: ItemType[] } = {}): PackResult {
   const opts = { ...DEFAULT_VALIDATION_OPTIONS, ...options }
   const eps = opts.epsilon
   const placed: Placed[] = []
@@ -89,9 +114,23 @@ export function pack(lines: LoadLine[], space: SpacePreset, options: PackOptions
   const loadOnTop = new Map<string, number>()
   const unplaced: string[] = []
   let totalWeight = 0
-  let points: { x: number; y: number; z: number }[] = [{ x: 0, y: 0, z: 0 }]
+  const start = options.corner ?? { x: 0, y: 0 }
+  let points: { x: number; y: number; z: number }[] = [{ ...start, z: 0 }]
+  let tried = 0
 
-  for (const { id, item } of packingOrder(lines)) {
+  const fixed = options.fixed ?? []
+  const loaded = new Set(space.kind === 'pallet' ? [] : options.loaded)
+  const itemOf = new Map((options.items ?? []).map((i) => [i.sku, i]))
+  for (const p of [...fixed].sort((a, b) => a.z - b.z)) {
+    const item = itemOf.get(p.sku)
+    if (!item) throw new Error(`Unknown SKU ${p.sku}`)
+    const box = { x: p.x, y: p.y, z: p.z, ...orientedDims(item, p.orientation) }
+    commit(p.id, item, { ...box, orientation: p.orientation, supporters: supportersOf(box) })
+    // Fixed boxes may stand away from the walls, so also offer the floor level with the start.
+    points.push({ x: box.x + box.dx, y: start.y, z: 0 }, { x: start.x, y: box.y + box.dy, z: 0 })
+  }
+
+  for (const { id, item } of boxes) {
     if (totalWeight + item.weight > space.maxPayload + 1e-6) {
       unplaced.push(id)
       continue
@@ -120,8 +159,8 @@ export function pack(lines: LoadLine[], space: SpacePreset, options: PackOptions
     z: p.box.z,
     orientation: p.orientation,
   }))
-  if (options.centreLoad ?? true) centre(placements, placed, space)
-  return { placements, unplaced, order: placed.map((p) => p.id) }
+  if (fixed.length === 0 && !options.corner && (options.centreLoad ?? true)) centre(placements, placed, space)
+  return { placements, unplaced, order: placed.map((p) => p.id), tried }
 
   // ---------------------------------------------------------------------------------------
 
@@ -136,6 +175,7 @@ export function pack(lines: LoadLine[], space: SpacePreset, options: PackOptions
     x: number, y: number, z: number, o: Orientation,
     d: { dx: number; dy: number; dz: number }, item: ItemType,
   ): Candidate | null {
+    tried++
     const box: Box = { x, y, z, ...d }
     // Bounds
     if (x + d.dx > space.length + eps || y + d.dy > space.width + eps || z + d.dz > space.height + eps) return null
@@ -144,19 +184,16 @@ export function pack(lines: LoadLine[], space: SpacePreset, options: PackOptions
     for (const p of placed) {
       const ox = overlap1D(box.x, box.x + box.dx, p.box.x, p.box.x + p.box.dx)
       const oy = overlap1D(box.y, box.y + box.dy, p.box.y, p.box.y + p.box.dy)
-      if (ox <= 0 || oy <= 0) continue
       const oz = overlap1D(box.z, box.z + box.dz, p.box.z, p.box.z + p.box.dz)
+      // A box already in the vehicle stands between this place and the door.
+      if (oy > eps && oz > eps && p.box.x >= box.x + box.dx - eps && loaded.has(p.id)) return null
+      if (ox <= 0 || oy <= 0) continue
       if (ox > eps && oy > eps && oz > eps) return null
       if (Math.abs(p.box.z - (box.z + box.dz)) <= eps) return null
     }
     // Support
-    const supporters: { id: string; area: number }[] = []
+    const supporters = supportersOf(box)
     if (z > eps) {
-      for (const p of placed) {
-        if (Math.abs(p.box.z + p.box.dz - z) > eps) continue
-        const area = footprintOverlap(box, p.box)
-        if (area > 0) supporters.push({ id: p.id, area })
-      }
       const supported = supporters.reduce((s, x) => s + x.area, 0)
       if (supported + 1e-9 < opts.minSupportRatio * d.dx * d.dy) return null
       // Fragile rule
@@ -170,6 +207,15 @@ export function pack(lines: LoadLine[], space: SpacePreset, options: PackOptions
       }
     }
     return { x, y, z, orientation: o, ...d, supporters }
+  }
+
+  /** Boxes directly under `box`, with contact area. None for a box on the floor. */
+  function supportersOf(box: Box) {
+    if (box.z <= eps) return []
+    return placed
+      .filter((p) => Math.abs(p.box.z + p.box.dz - box.z) <= eps)
+      .map((p) => ({ id: p.id, area: footprintOverlap(box, p.box) }))
+      .filter((s) => s.area > 0)
   }
 
   /** Push `amount` kg down through `supporters`, split by contact area, accumulating into `acc`. */
@@ -215,7 +261,7 @@ export function pack(lines: LoadLine[], space: SpacePreset, options: PackOptions
 }
 
 /** Allowed orientations, without duplicates that give the same box (e.g. a square base). */
-function uniqueOrientations(item: ItemType): Orientation[] {
+export function uniqueOrientations(item: ItemType): Orientation[] {
   const seen = new Set<string>()
   const out: Orientation[] = []
   for (const o of item.allowedOrientations) {

@@ -50,6 +50,9 @@ src/
     validator.ts     Independent plan validator: every plan must pass it
     validator.test.ts Hand-checked 1 to 4 box tests
     packer.ts        Greedy extreme-point packer
+    sequence.ts      Order to load a plan in
+    replan.ts        New plan when a box is missing
+    misplaced.ts     New plan when a box is put in the wrong place
     suggest.ts       Smallest space that takes the whole load
     random.ts        Seeded random generator (mulberry32)
     packer.test.ts   Hand-checked packer cases
@@ -63,12 +66,18 @@ src/
     boxes.ts               Billed quantity to number of boxes
     review.ts              Rules of the "Check the bill" table
     store.ts               Products and wordings learned from bills (localStorage)
+  loading/
+    session.ts       Confirm, lock, undo, missing and misplaced boxes, saved progress
+    describe.ts      Each loading step in words
   ui/
     BillReview.tsx   The "Check the bill" table
+    LoadingGuide.tsx, MissingPanel.tsx, MisplacedPanel.tsx, PlanChanges.tsx  The loading guide
     LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
     StatsPanel.tsx   Weight, volume and balance bars
     colours.ts       Heavy / fragile / other colours (heavy = 25 kg or more)
+scripts/bench-replan.ts    Comparison of the two replanning approaches
 docs/
+  replanning.md            Results of that comparison
   catalog.md, catalog.csv  Where every catalog number came from
   components/ui/     shadcn/ui components
   lib/utils.ts       shadcn `cn` helper
@@ -176,6 +185,21 @@ Bill, quantities and vehicle are locked until loading is finished or stopped.
 - **Progress** is saved in this browser after every box, so a refresh carries on at the same step. It holds the
   placements themselves, so the plan cannot change under a load. Damaged progress is dropped with a message.
 
+## When something goes wrong while loading
+
+**This box is missing** in the loading guide shows what would change before anything does: which boxes get a
+new place, what no longer fits, and what now does. Loaded boxes never move.
+
+**I put it somewhere else** asks where the box really is and shows it there in 3D. An impossible or unsafe place is
+refused with the reason. Otherwise the box is locked where it is and the rest is planned around it. For an earlier box, use
+**Undo last** first.
+
+`replanMissing` (`src/engine/replan.ts`) follows the "rests on" links up from the gap and plans again the
+boxes that lost their support, and more only when one of those finds no place. `replanMisplaced` (`src/engine/misplaced.ts`) also re-places what the box collides with or shuts in.
+In 500 seeded cases each, they changed 0.06 and 3.73 boxes on average, against 5.78 and 9.16 for planning everything
+not loaded again, with nearly the same space used. Method, results and limits: [docs/replanning.md](docs/replanning.md).
+Run the comparison with `npm run bench:replan`.
+
 ## Product catalog
 
 `src/data/catalog.json` holds 118 real Indian SKUs (Samsung appliances, dairy and food shippers from
@@ -228,7 +252,7 @@ Each day ends with something that runs. If a day slips, cut Day 6 first.
 | 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats, product catalog ✅ |
 | 4 | Thu 25 Dec | **Bill to items** | Upload Excel or photo, AI extraction through the local API, catalog match in localStorage, flagged estimates, editable items table ✅ |
 | 5 | Fri 26 Dec | **Guided loading** | Step-by-step guide, confirm and lock each box ✅ |
-| 6 | Sat 27 Dec | **Replanning** | Missing-item disruption, full replanning (A) and dependency-aware replanning (C), changed-box count compared |
+| 6 | Sat 27 Dec | **Replanning** | Missing-item disruption, full replanning (A) and dependency-aware replanning (C), changed-box count compared ✅ |
 | 7 | Sun 28 Dec | **Polish** | Dependency graph view, demo script, dry run, backup screenshots |
 
 Assumed defaults (change if needed): one delivery stop per trip; demo bill input is Excel plus a photo.

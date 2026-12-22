@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { getPreset, loadingSequence, pack } from '@/engine'
+import { getPreset, loadingSequence, pack, replanMisplaced, whereItStands } from '@/engine'
 import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
-import { confirmBox, isDone, loadSession, nextBox, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from './session'
+import { applyMisplaced, applyMissing, confirmBox, isDone, loadSession, mayBeMissing, nextBox, partLoad, planWithout, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from './session'
 
 const ace = getPreset('tata-ace')
 const start = () => startSession({ loadName: 'bill.xlsx', space: ace, lines: SAMPLE_LOAD, plan: pack(SAMPLE_LOAD, ace) })
@@ -50,12 +50,58 @@ describe('confirm and lock', () => {
   })
 })
 
+describe('a missing box', () => {
+  const report = (s: LoadingSession, count: number) => applyMissing(s, s.placements.find((p) => p.id === nextBox(s))!.sku, count, planWithout(s, ace, count))
+  it('goes on with one box fewer and keeps what is loaded', () => {
+    let s = start()
+    for (const id of s.order.slice(0, 5)) s = confirmBox(s, id)
+    const r = report(s, 1)
+    expect(r.order).toHaveLength(s.order.length - 1)
+    expect(r.order.slice(0, 5)).toEqual(s.order.slice(0, 5))
+    expect(r.confirmed).toBe(5)
+    expect(r.lines.reduce((n, l) => n + l.quantity, 0)).toBe(s.lines.reduce((n, l) => n + l.quantity, 0) - 1)
+  })
+  it('adds up reports of the same product and can be saved', () => {
+    const s = start()
+    const twice = report(report(s, 1), 1)
+    expect(twice.missing).toEqual([{ sku: s.placements.find((p) => p.id === nextBox(s))!.sku, count: 2 }])
+    const storage = memory()
+    saveSession(twice, storage)
+    expect(loadSession(storage)).toEqual({ session: twice, lost: false })
+  })
+  it('can go down to an empty load', () => {
+    let s = start()
+    while (!isDone(s)) s = report(s, mayBeMissing(s, ace))
+    expect(s.order).toEqual([])
+  })
+})
+
+it('locks a misplaced box where it is, through undo and a refresh', () => {
+  const s = start()
+  const id = nextBox(s)!
+  const planned = s.placements.find((p) => p.id === id)!
+  const spot = whereItStands(partLoad(s, ace), id, { x: planned.x + 300, y: planned.y + 200, on: 'floor', orientation: planned.orientation })
+  if (!('placement' in spot)) throw new Error(spot.problem)
+  const moved = applyMisplaced(s, replanMisplaced(partLoad(s, ace), spot.placement))
+  expect(moved.confirmed).toBe(1)
+  expect(moved.placements).toContainEqual(spot.placement)
+  expect(nextBox(undoLast(moved))).toBe(id)
+  for (const state of [moved, undoLast(moved)]) {
+    const storage = memory()
+    saveSession(state, storage)
+    expect(loadSession(storage)).toEqual({ session: state, lost: false })
+  }
+})
+
 describe('saved progress', () => {
   it('comes back exactly as it was', () => {
     const storage = memory()
     const s = confirmBox(start(), start().order[0])
     expect(saveSession(s, storage)).toBe(true)
     expect(loadSession(storage)).toEqual({ session: s, lost: false })
+  })
+  it('opens progress saved before missing boxes could be reported', () => {
+    expect(loadSession(savedWith((s) => ({ ...s, missing: undefined })))).toEqual({ session: start(), lost: false })
   })
   it('is cleared when loading ends', () => {
     const storage = memory()
@@ -72,6 +118,8 @@ describe('saved progress', () => {
     ['half a box confirmed', savedWith((s) => ({ ...s, confirmed: 1.5 }))],
     ['a box moved outside the vehicle', savedWith((s) => ({ ...s, placements: s.placements.map((p, i) => (i ? p : { ...p, x: 99999 })) }))],
     ['a position that is not a number', savedWith((s) => ({ ...s, placements: s.placements.map((p, i) => (i ? p : { ...p, x: null })) }))],
+    ['a left-out box of an unknown product', savedWith((s) => ({ ...s, unplaced: ['GONE#1'] }))],
+    ['a left-out box that is also in the load', savedWith((s) => ({ ...s, unplaced: [s.order[0]] }))],
     ['an order that repeats a box', savedWith((s) => ({ ...s, order: s.order.map(() => s.order[0]) }))],
     ['an order in which a box floats', savedWith((s) => ({ ...s, order: [...s.placements].sort((a, b) => b.z - a.z).map((p) => p.id), confirmed: 1 }))],
   ])('is dropped, and says so, when it holds %s', (_, storage) => {
