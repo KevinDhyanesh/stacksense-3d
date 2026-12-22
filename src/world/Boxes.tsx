@@ -50,6 +50,7 @@ export function Boxes({ space, placements, items, order, visibleCount, highlight
         size={[d.dx * S, d.dz * S, d.dy * S]}
         colour={isLatest ? COLOURS.highlight : COLOURS[categoryOf(item)]}
         lit={isLatest || isHover}
+        through={p.id === highlightId}
         door={space.length * S}
         step={n}
         before={before}
@@ -58,7 +59,7 @@ export function Boxes({ space, placements, items, order, visibleCount, highlight
         onHover={about ? (on) => setHovered((h) => (on ? p.id : h === p.id ? null : h)) : undefined}
       >
         {showNumbers && (
-          <Html position={[0, (d.dz * S) / 2, 0]} center className="scene-text pointer-events-none select-none text-xs font-semibold">{n}</Html>
+          <Html position={[0, (d.dz * S) / 2, 0]} center zIndexRange={[10, 0]} className="scene-text pointer-events-none select-none text-xs font-semibold">{n}</Html>
         )}
         {about && isHover && (
           <Html position={[0, (d.dz * S) / 2 + 0.05, 0]} center className="pointer-events-none" zIndexRange={[30, 20]}>{about(p, n)}</Html>
@@ -73,6 +74,8 @@ interface BoxProps {
   size: [number, number, number]
   colour: string
   lit: boolean
+  /** Its outline shows through whatever is in front of it. */
+  through: boolean
   door: number
   step: number
   before: RefObject<number>
@@ -82,11 +85,13 @@ interface BoxProps {
   children?: ReactNode
 }
 
-function Box({ at, size, colour, lit, door, step, before, delay, gap, onHover, children }: BoxProps) {
+function Box({ at, size, colour, lit, through, door, step, before, delay, gap, onHover, children }: BoxProps) {
   const still = useReducedMotion()
   const group = useRef<Group>(null)
   const wait = useRef<number | null>(null)
   const [x, y, z] = at
+  /** False while it waits for its turn. A box nobody can see must not answer to the cursor. */
+  const [here, setHere] = useState(false)
 
   // Runs before the parent's effect, so `before` still says how many boxes were in.
   useLayoutEffect(() => {
@@ -101,7 +106,7 @@ function Box({ at, size, colour, lit, door, step, before, delay, gap, onHover, c
     const g = group.current
     if (!g || wait.current === null) return
     if (wait.current > 0) { wait.current -= delta; return }
-    g.visible = true
+    if (!here) { g.visible = true; setHere(true) }
     if (g.position.x === x && g.position.y === y && g.position.z === z) return
     if (still || Math.abs(g.position.x - x) + Math.abs(g.position.y - y) + Math.abs(g.position.z - z) < 0.002) { g.position.set(x, y, z); return }
     // Along the truck first and down last, the way a person sets a box down.
@@ -115,15 +120,15 @@ function Box({ at, size, colour, lit, door, step, before, delay, gap, onHover, c
       <mesh
         geometry={CUBE}
         scale={size}
-        onPointerOver={onHover && ((e) => { e.stopPropagation(); onHover(true) })}
+        onPointerOver={here && onHover ? ((e) => { e.stopPropagation(); onHover(true) }) : undefined}
         onPointerOut={onHover && (() => onHover(false))}
       >
         <meshStandardMaterial color={colour} emissive={colour} emissiveIntensity={lit ? 0.28 : 0.12} roughness={0.55} metalness={0.05} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
       </mesh>
-      <lineSegments geometry={CUBE_EDGES} scale={size} raycast={() => null}>
-        <lineBasicMaterial color={lit ? '#ffffff' : '#160a33'} />
+      <lineSegments geometry={CUBE_EDGES} scale={size} raycast={() => null} renderOrder={through ? 5 : 0}>
+        <lineBasicMaterial key={String(through)} color={lit ? '#ffffff' : '#160a33'} depthTest={!through} transparent={through} />
       </lineSegments>
-      {children}
+      {here && children}
     </group>
   )
 }

@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { makeFirstAccount, signIn, whoAmI, type User } from '@/auth/client'
 import { Button } from '@/components/ui/button'
 import { StartScene } from '@/world/StartScene'
@@ -7,6 +7,7 @@ import { StartScene } from '@/world/StartScene'
 /** The way in: the blueprint builds itself, then the crew signs in. */
 export function StartPage({ needsSetup, problem, onSignedIn }: { needsSetup: boolean; problem: string | null; onSignedIn: (user: User) => void }) {
   const [view, setView] = useState<'start' | 'signin'>('start')
+  const [cameBack, setCameBack] = useState(false)
   return (
     <div className="world relative h-dvh overflow-hidden">
       {/* fixed size: the 3D view must not resize when a phone keyboard opens */}
@@ -18,10 +19,10 @@ export function StartPage({ needsSetup, problem, onSignedIn }: { needsSetup: boo
               <img src="/logo.svg" alt="" className="mb-6 size-16 max-md:mb-4 max-md:size-12" />
               <h1 className="font-display whitespace-nowrap text-3xl leading-tight sm:text-5xl">StackSense 3D</h1>
               <p className="mt-4 text-lg leading-relaxed text-foreground/90">From dispatch bill to loaded truck. See where every box goes before you lift it.</p>
-              <Button size="xl" className="mt-8 w-full sm:w-auto" onClick={() => setView('signin')}>Sign in</Button>
+              <Button size="xl" className="mt-8 w-full sm:w-auto" autoFocus={cameBack} onClick={() => setView('signin')}>Sign in</Button>
             </div>
           ) : (
-            <SignIn key="signin" needsSetup={needsSetup} problem={problem} onSignedIn={onSignedIn} onBack={() => setView('start')} />
+            <SignIn key="signin" needsSetup={needsSetup} problem={problem} onSignedIn={onSignedIn} onBack={() => { setCameBack(true); setView('start') }} />
           )}
         </main>
       </div>
@@ -69,7 +70,7 @@ function SignIn({ needsSetup, problem, onSignedIn, onBack }: { needsSetup: boole
           {first ? 'You are the first person here. You can add your crew after this. Accounts stay on this computer.' : 'Use the username your manager gave you.'}
         </p>
       </div>
-      {first && <Field label="Your name" name="name" autoComplete="name" maxLength={60} />}
+      {first && <Field label="Your name" name="name" autoComplete="name" maxLength={60} autoFocus />}
       <Field label="Username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus={!first} />
       <Field label="Password" name="password" type={show ? 'text' : 'password'} autoComplete={first ? 'new-password' : 'current-password'} minLength={first ? 8 : undefined} hint={first ? 'At least 8 characters.' : undefined} />
       <label className="flex min-h-11 w-fit items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={show} onChange={(e) => setShow(e.target.checked)} /> Show password</label>
@@ -80,11 +81,12 @@ function SignIn({ needsSetup, problem, onSignedIn, onBack }: { needsSetup: boole
 }
 
 export function Field({ label, hint, ...input }: { label: string; hint?: string } & React.ComponentProps<'input'>) {
+  const id = useId()
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
-      <input required className="h-12 w-full rounded-md border border-input bg-background/70 px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40" {...input} />
-      {hint && <span className="mt-1 block text-sm text-muted-foreground">{hint}</span>}
-    </label>
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label}</label>
+      <input id={id} aria-describedby={hint && `${id}-hint`} required className="h-12 w-full rounded-md border border-input bg-background/70 px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40" {...input} />
+      {hint && <p id={`${id}-hint`} className="mt-1 text-sm text-muted-foreground">{hint}</p>}
+    </div>
   )
 }

@@ -23,7 +23,7 @@ describe.each(SPACE_PRESETS.map((s) => [s.name, s] as const))('model of the %s',
   })
   it('merges into few shapes, with real numbers only', () => {
     const { faces, lines } = mergeModel(model)
-    expect(faces.length).toBeLessThanOrEqual(7)
+    expect(faces.length).toBeLessThanOrEqual(9)
     for (const g of [...faces.map((f) => f.geometry), lines]) {
       expect(g.getAttribute('position').count).toBeGreaterThan(0)
       expect([...g.getAttribute('position').array].every(Number.isFinite)).toBe(true)

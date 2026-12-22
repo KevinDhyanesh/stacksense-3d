@@ -39,6 +39,15 @@ function newUserFields(body: unknown) {
   return { name: name.trim(), username: username.trim().toLowerCase(), password }
 }
 
+/** Lets an upload finish before it is refused. Otherwise the connection breaks and the reason never arrives. */
+async function drain(req: Request) {
+  if (req.complete || Number(req.headers['content-length'] ?? 0) > 16_000_000) return
+  await new Promise<void>((done) => {
+    for (const event of ['end', 'close', 'error']) req.once(event, () => done())
+    req.resume()
+  })
+}
+
 export interface Auth {
   router: express.Router
   requireUser: (req: Request, res: Response, next: NextFunction) => Promise<void>
@@ -103,7 +112,10 @@ export function createAuth(file: string, now: () => number = Date.now): Auth {
   }
 
   const requireUser: Auth['requireUser'] = async (req, _res, next) => {
-    if (!userOf(req, await read())) throw new ApiError('Your sign-in has ended. Sign in again.', 401)
+    if (!userOf(req, await read())) {
+      await drain(req)
+      throw new ApiError('Your sign-in has ended. Sign out, sign in again, and then retry.', 401)
+    }
     next()
   }
 
@@ -173,6 +185,20 @@ export function createAuth(file: string, now: () => number = Date.now): Auth {
       a.users.push(user)
     })
     res.status(201).json({ user: shown(user) })
+  })
+
+  // Also the way to give someone a new password: remove them and add them again.
+  router.post('/users/remove', async (req, res) => {
+    await requireManager(req)
+    const username: unknown = req.body?.username
+    await change((a) => {
+      const user = a.users.find((u) => u.username === username)
+      if (!user) throw new ApiError('That person is not on the list any more.', 404)
+      if (user.role === 'manager') throw new ApiError('A manager account cannot be removed here.', 400)
+      a.users = a.users.filter((u) => u !== user)
+      a.sessions = a.sessions.filter((s) => s.username !== user.username)
+    })
+    res.json({ ok: true })
   })
 
   return { router, requireUser }
