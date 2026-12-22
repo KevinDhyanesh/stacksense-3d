@@ -30,6 +30,13 @@ Open <http://localhost:5173>. `npm run dev` starts two things side by side:
 Vite forwards every `/api/*` request to the local API, so the browser only ever talks to port 5173.
 Check the API with <http://localhost:5173/api/health>.
 
+## Signing in
+
+The first person to open the app creates the manager account. A manager can then add the rest of the crew
+with **Add crew**. Accounts are kept in `local-data/users.json` on this computer only, which is gitignored.
+Passwords are stored as salted scrypt hashes, and a sign-in lasts 12 hours. If the manager forgets the
+password, stop the app, delete that file and create the accounts again. Bills, products and loading progress are not affected.
+
 Other commands:
 
 ```powershell
@@ -69,7 +76,16 @@ src/
   loading/
     session.ts       Confirm, lock, undo, missing and misplaced boxes, saved progress
     describe.ts      Each loading step in words
+  auth/client.ts     Calls the accounts API
+  fonts/             Zen Dots and Jura, both under the SIL Open Font License
+  world/
+    models.ts        3D models of the vehicles, containers and pallet, built from each preset's size
+    ModelView.tsx    Draws a model line by line, then solid
+    Blueprint.tsx    Moving grid, stars and the glow that follows the cursor
+    Boxes.tsx        Boxes that slide in through the door
+    StartScene.tsx   The 3D world of the start page
   ui/
+    StartPage.tsx, AccountMenu.tsx  Start page, sign-in, adding crew
     BillReview.tsx   The "Check the bill" table
     LoadingGuide.tsx, MissingPanel.tsx, MisplacedPanel.tsx, PlanChanges.tsx  The loading guide
     LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
@@ -83,6 +99,7 @@ docs/
   lib/utils.ts       shadcn `cn` helper
 server/
   index.ts, app.ts   Local API server: /api/health, /api/extract, /api/estimate
+  auth.ts            Accounts and sign-in: /api/auth
   ai/                AI provider interface, the Gemini provider, answer checking
 .env.example         Copy to .env; .env is gitignored
 ```
@@ -162,15 +179,17 @@ fails the validator on some loads, as it should.
 
 ## The 3D view
 
-- **Colours:** red for heavy boxes (25 kg or more), amber for fragile, blue for the rest. The box
-  being looked at, and the latest box when stepping through the load, turn green.
+- **Colours:** magenta for heavy boxes (25 kg or more), amber for fragile, violet for the rest. The box
+  to load now, and the latest box when stepping through the load, are mint.
+- **Models** fit the preset's loading size exactly. What is outside the loading space (cab, wheels) is
+  approximate and not a copy of a real model. The container wall nearest to you is left out so the load stays visible.
 - **Hover a box** to see its name, step number, weight, size as placed, and how much weight rests on
   it against its crush limit.
 - **Loading step slider** shows the load being built box by box in loading order. Tick
   *Step numbers* to label every box.
-- **Centre of gravity** is the black dot (with a ring on the floor below it). The panel shows how far
+- **Centre of gravity** is the white dot (with a ring on the floor below it). The panel shows how far
   it is from the middle, against the preset's limits.
-- The shaded wall is the front (cab side). The door or tailgate is the far end.
+- The cab is at the front. The door or tailgate is the far end.
 
 ## Guided loading
 

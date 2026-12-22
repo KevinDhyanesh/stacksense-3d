@@ -20,8 +20,8 @@ export function PlanChanges({ session, plan, full }: { session: LoadingSession; 
   return (<>
     <ul className="space-y-1" aria-live="polite">
       <li className="font-medium">{plan.changed.length === 0 ? 'No other box has to move.' : `${boxes(plan.changed.length)} will get a new place: ${list(plan.changed)}`}</li>
-      {lost && <li className="text-red-700">No longer fits: {lost}</li>}
-      {fits && <li className="text-green-700">Now fits: {fits}</li>}
+      {lost && <li className="text-danger">No longer fits: {lost}</li>}
+      {fits && <li className="text-success">Now fits: {fits}</li>}
       {session.confirmed > 0 && <li>{session.confirmed === 1 ? 'The box already loaded stays where it is.' : `The ${session.confirmed} boxes already loaded stay where they are.`}</li>}
     </ul>
     {plan.method === 'dependency' && (

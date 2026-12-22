@@ -4,10 +4,10 @@ import type { ItemType } from '@/engine'
 export const HEAVY_KG = 25
 
 export const COLOURS = {
-  fragile: '#f59e0b', // amber
-  heavy: '#dc2626', // red
-  normal: '#3b82f6', // blue
-  highlight: '#22c55e', // green: the box being looked at
+  fragile: '#ffb547', // amber
+  heavy: '#ff4f9a', // magenta
+  normal: '#8d7bff', // violet
+  highlight: '#3df0b4', // mint: the box to load now
 }
 
 export function categoryOf(item: ItemType): 'fragile' | 'heavy' | 'normal' {

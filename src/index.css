@@ -1,49 +1,39 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+/* Both fonts are free (SIL Open Font License, see src/fonts) and come with the app, so nothing is downloaded. */
+@font-face { font-family: "Zen Dots"; src: url("./fonts/zen-dots-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Jura"; font-weight: 300; src: url("./fonts/jura-latin-300-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Jura"; font-weight: 500; src: url("./fonts/jura-latin-500-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Jura"; font-weight: 600 700; src: url("./fonts/jura-latin-600-normal.woff2") format("woff2"); font-display: swap; }
 
+/* One look: the purple blueprint of the logo. */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  accent-color: #a56bff;
+  --radius: 0.5rem;
+  --background: #0e0720;
+  --foreground: #f3eeff;
+  --card: #170d30;
+  --card-foreground: #f3eeff;
+  --popover: #1d113c;
+  --popover-foreground: #f3eeff;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #2a1a55;
+  --secondary-foreground: #f3eeff;
+  --muted: #2a1a55;
+  --muted-foreground: #b9abd9;
+  --accent: #2f1d60;
+  --accent-foreground: #ffffff;
+  --destructive: #c81e5b;
+  --border: #3a2670;
+  --input: #6f57b5;
+  --ring: #4fe3f5;
+  --danger: #ff8fb0;
+  --warning: #ffc56b;
+  --success: #3df0b4;
+  --info: #7fe9f7;
 }
 
 @theme inline {
@@ -69,6 +59,14 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-info: var(--info);
+  --font-sans: "Jura", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Zen Dots", "Jura", sans-serif;
+  --font-weight-normal: 500;
+  --font-weight-medium: 600;
 }
 
 @layer base {
@@ -77,5 +75,26 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-weight: 500;
   }
+}
+
+/* The sky behind every 3D view: violet above, dark in the middle, a magenta glow from the ground. */
+.world {
+  background:
+    radial-gradient(120% 45% at 50% 108%, #7a1f7d99, transparent 70%),
+    linear-gradient(#2c1263, #12082a 42%, #0e0720 60%, #21093b);
+}
+
+/* Words that stand in the 3D view, with no box around them. */
+.scene-text {
+  color: #fff;
+  text-shadow: 0 0 3px #0e0720, 0 0 6px #0e0720, 0 1px 2px #0e0720;
+}
+
+.enter { animation: enter 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes enter { from { opacity: 0; transform: translateX(-14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
