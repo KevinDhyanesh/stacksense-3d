@@ -1,7 +1,7 @@
 # Guided loading: implementation plan
 
 **Goal:** Lead a loader through the plan box by box, with confirm, lock, undo and resume.
-**Spec:** `docs/superpowers/specs/2026-12-22-guided-loading-design.md`
+**Spec:** `docs/design/specs/2026-12-22-guided-loading-design.md`
 
 ## Constraints
 - mm and kg. The packer and validator do not change. Every prefix of the loading order must pass the validator.

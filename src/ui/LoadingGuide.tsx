@@ -62,50 +62,50 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
   }
 
   return (
-    <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto border-r p-4" aria-label="Loading guide">
+    <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto bg-card p-4 md:p-5" aria-label="Loading guide">
       <div>
-        <h2 className="break-words text-sm font-medium">Loading {space.name} ({session.loadName})</h2>
+        <h2 className="break-words text-sm font-semibold">Loading {space.name} ({session.loadName})</h2>
         <div className="mt-2 h-2 rounded bg-muted" role="progressbar" aria-label="Boxes loaded" aria-valuemin={0} aria-valuemax={total} aria-valuenow={session.confirmed}>
-          <div className="h-2 rounded bg-green-600" style={{ width: `${total > 0 ? (session.confirmed / total) * 100 : 100}%` }} />
+          <div className="h-2 rounded bg-success transition-[width] duration-500" style={{ width: `${total > 0 ? (session.confirmed / total) * 100 : 100}%` }} />
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">{session.confirmed} of {total} boxes loaded. Left and right are as you face the {FACING[space.kind]}.</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">{session.confirmed} of {total} boxes loaded. Left and right are as you face the {FACING[space.kind]}.</p>
       </div>
 
-      {!saved && <p className="text-xs text-red-600" role="alert">This browser is not saving your progress. Keep this page open until loading is done.</p>}
+      {!saved && <p className="text-xs text-danger" role="alert">This browser is not saving your progress. Keep this page open until loading is done.</p>}
       {leftOut.size > 0 && (
-        <p className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+        <p className="rounded-md border border-danger/50 p-2 text-xs text-danger">
           Not in this load, no room: {[...leftOut].map(([name, n]) => `${n} × ${name}`).join(', ')}
         </p>
       )}
 
       {session.missing.length > 0 && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+        <p className="rounded-md border border-warning/50 p-2 text-xs text-warning">
           Reported missing: {session.missing.map((m) => `${m.count} × ${itemName(m.sku)}`).join(', ')}
         </p>
       )}
 
       <div aria-live="polite">
         {now ? (
-          <section className="rounded-lg border-2 border-green-600 p-3">
-            <p className="text-xs font-medium text-green-700">Step {now.step} of {total}</p>
+          <section className="rounded-lg border-2 border-success p-3">
+            <p className="font-display text-sm text-success">Step {now.step} of {total}</p>
             <h3 className="mt-1 text-lg font-semibold leading-snug">{now.name}</h3>
             <p className="text-sm text-muted-foreground">{now.size}, {now.weight}</p>
+            {now.cautions.length > 0 && (
+              <ul className="mt-2 space-y-1 text-sm text-warning">
+                {now.cautions.map((c) => <li key={c}>{c}</li>)}
+              </ul>
+            )}
             <ul className="mt-3 space-y-1 text-sm">
               <li className="font-medium">{now.rest}</li>
               <li>{now.front}</li>
               <li>{now.side}</li>
               <li>{now.turn}</li>
             </ul>
-            {now.cautions.length > 0 && (
-              <ul className="mt-3 space-y-1 rounded-md bg-amber-50 p-2 text-sm text-amber-900">
-                {now.cautions.map((c) => <li key={c}>{c}</li>)}
-              </ul>
-            )}
           </section>
         ) : (
-          <section className="rounded-lg border-2 border-green-600 p-3">
+          <section className="rounded-lg border-2 border-success p-3">
             <h3 className="text-lg font-semibold">{total === 0 ? 'Nothing left to load' : total === 1 ? 'The box is loaded' : `All ${total} boxes are loaded`}</h3>
-            {leftOut.size > 0 && <p className="mt-1 text-sm text-red-700">{session.unplaced.length} more did not fit and still need a vehicle.</p>}
+            {leftOut.size > 0 && <p className="mt-1 text-sm text-danger">{session.unplaced.length} more did not fit and still need a vehicle.</p>}
           </section>
         )}
       </div>
@@ -132,12 +132,12 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
       ) : (<>
       {/* Different keys, so a press meant for the last box cannot land on Finish. */}
       {id === null
-        ? <Button key="finish" size="lg" onKeyDown={ignoreHeldKey} onClick={(e) => press(e.timeStamp, onEnd)}><Check /> Finish loading</Button>
-        : <Button key="placed" size="lg" onKeyDown={ignoreHeldKey} onClick={(e) => press(e.timeStamp, () => onConfirm(id))}><Check /> {after ? 'Placed, next box' : 'Placed, last box'}</Button>}
-      <Button variant="outline" onClick={onUndo} disabled={session.confirmed === 0}><Undo2 /> Undo last</Button>
+        ? <Button key="finish" size="xl" className="shrink-0 max-md:sticky max-md:bottom-0 max-md:z-10" onKeyDown={ignoreHeldKey} onClick={(e) => press(e.timeStamp, onEnd)}><Check /> Finish loading</Button>
+        : <Button key="placed" size="xl" className="shrink-0 max-md:sticky max-md:bottom-0 max-md:z-10" onKeyDown={ignoreHeldKey} onClick={(e) => press(e.timeStamp, () => onConfirm(id))}><Check /> {after ? 'Placed, next box' : 'Placed, last box'}</Button>}
+      <Button variant="outline" className="h-11" onClick={onUndo} disabled={session.confirmed === 0}><Undo2 /> Undo last</Button>
       {id !== null && (<>
-        <Button variant="outline" onClick={() => setReport({ id, kind: 'misplaced' })}><MapPin /> I put it somewhere else</Button>
-        <Button variant="outline" onClick={() => setReport({ id, kind: 'missing' })}><PackageX /> This box is missing</Button>
+        <Button variant="outline" className="h-11" onClick={() => setReport({ id, kind: 'misplaced' })}><MapPin /> I put it somewhere else</Button>
+        <Button variant="outline" className="h-11" onClick={() => setReport({ id, kind: 'missing' })}><PackageX /> This box is missing</Button>
       </>)}
       </>)}
 
@@ -165,7 +165,7 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
               </div>
             </div>
           ) : (
-            <button type="button" className="underline" onClick={() => (session.confirmed === 0 ? onEnd() : setStopping(true))}>Stop loading</button>
+            <button type="button" className="min-h-11 underline" onClick={() => (session.confirmed === 0 ? onEnd() : setStopping(true))}>Stop loading</button>
           )}
         </div>
       )}

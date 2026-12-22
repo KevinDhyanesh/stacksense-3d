@@ -1,24 +1,28 @@
 import { Play, Trash2, Upload } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BILL_ACCEPT, estimateBoxes, readBill } from '@/bill/readFile'
 import { applyEstimates, buildRows, finishReview, MAX_BOXES_PER_LINE, needsEstimate, startNewProduct, type ReviewRow } from '@/bill/review'
 import { loadStore, saveStore } from '@/bill/store'
+import type { User } from '@/auth/client'
 import { Button } from '@/components/ui/button'
+import { DEMO } from '@/demo'
 import { SPACE_PRESETS, loadingSequence, pack, suggestSmallestSpace, validatePlan, type LoadLine, type Placement } from '@/engine'
 import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
 import { confirmBox, isDone, loadSession, nextBox, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from '@/loading/session'
+import { AccountMenu } from '@/ui/AccountMenu'
 import { BillReview } from '@/ui/BillReview'
 import { COLOURS, HEAVY_KG } from '@/ui/colours'
 import { LoadScene } from '@/ui/LoadScene'
 import { LoadingGuide } from '@/ui/LoadingGuide'
 import { StatsPanel } from '@/ui/StatsPanel'
 
+const SIGN_OUT = DEMO ? 'Exit demo' : 'Sign out'
 const SAMPLE_BILLS = [
   { label: 'Excel', url: '/samples/dispatch-bill.xlsx' },
   { label: 'photo', url: '/samples/dispatch-bill.jpg' },
 ]
 
-export default function App() {
+export default function App({ user, onSignOut }: { user: User; onSignOut: () => Promise<void> }) {
   const [store, setStore] = useState(() => loadStore())
   const catalog = useMemo(() => [...CATALOG, ...store.items], [store])
   // Loading in progress. A refresh picks it up again, with the same bill and vehicle.
@@ -37,6 +41,8 @@ export default function App() {
   /** What Clear removed, so it can be put back. */
   const [cleared, setCleared] = useState<{ loadName: string; lines: LoadLine[] } | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  const [leaving, setLeaving] = useState(false)
+  const [signOutError, setSignOutError] = useState<string | null>(null)
   const [showNumbers, setShowNumbers] = useState(false)
   const space = SPACE_PRESETS.find((p) => p.id === presetId)!
 
@@ -78,6 +84,9 @@ export default function App() {
     window.addEventListener('storage', follow)
     return () => window.removeEventListener('storage', follow)
   }, [])
+  /** Work that signing out would throw away. Loading progress is normally saved in the browser. */
+  const unsaved = session ? !progressSaved : bill !== null || lines !== SAMPLE_LOAD
+  const leave = () => void onSignOut().catch((e: Error) => setSignOutError(e.message))
   const startLoading = () => {
     setProgressLost(false)
     updateSession(startSession({ loadName, space, lines, plan: packed }))
@@ -164,15 +173,21 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen flex-col">
-      <header className="flex items-center gap-3 border-b px-6 py-3">
+    <div className="flex h-dvh flex-col">
+      <header className="flex items-center gap-3 bg-card px-4 py-2 md:px-5">
         <img src="/logo.svg" alt="" className="size-10 shrink-0" />
-        <div>
-          <h1 className="text-lg font-semibold">StackSense 3D</h1>
-          <p className="text-sm text-muted-foreground">Bill to a safer, space-efficient 3D loading plan. Upload a bill, check the items, see the plan.</p>
-        </div>
+        <h1 className="font-display text-base sm:text-lg">StackSense 3D</h1>
+        <AccountMenu user={user} onSignOut={() => (unsaved ? setLeaving(true) : leave())} />
       </header>
-      <main className="grid min-h-0 flex-1 grid-cols-[360px_1fr]">
+      {leaving && (
+        <div role="group" aria-label={SIGN_OUT} className="flex flex-wrap items-center justify-end gap-3 bg-card px-5 pb-3 text-sm">
+          <p>{session ? `${SIGN_OUT}? This browser is not saving, so the app will forget which boxes are in.` : `${SIGN_OUT}? The bill and load on this screen will be lost.`}</p>
+          <Button variant="outline" autoFocus onClick={() => setLeaving(false)}>Stay</Button>
+          <Button variant="destructive" onClick={leave}>{SIGN_OUT}</Button>
+        </div>
+      )}
+      {signOutError && <p className="bg-card px-5 pb-2 text-sm text-danger" role="alert">{signOutError}</p>}
+      <main className={`grid min-h-0 flex-1 ${session ? 'grid-rows-[30dvh_minmax(0,1fr)]' : 'grid-rows-[42dvh_minmax(0,1fr)]'} md:grid-cols-[380px_minmax(0,1fr)] md:grid-rows-1`}>
         {session ? (
           <LoadingGuide
             session={session}
@@ -185,10 +200,10 @@ export default function App() {
             onEnd={() => updateSession(null)}
           />
         ) : (
-        <aside className="space-y-6 overflow-y-auto border-r p-4">
-          {progressLost && <p className="text-xs text-red-600" role="alert">The saved loading progress was damaged and could not be opened. Please start loading again.</p>}
+        <aside className="space-y-7 overflow-y-auto bg-card p-4 md:p-5">
+          {progressLost && <p className="text-xs text-danger" role="alert">The saved loading progress was damaged and could not be opened. Please start loading again.</p>}
           <section>
-            <h2 className="mb-2 text-sm font-medium">Bill</h2>
+            <h2 className="mb-2 font-display text-sm">Bill</h2>
             <input
               ref={fileInput}
               type="file"
@@ -201,11 +216,11 @@ export default function App() {
                 if (file) void openBill(file.name, async () => file)
               }}
             />
-            <Button className="w-full" onClick={() => fileInput.current?.click()} disabled={reading !== null || bill !== null}>
+            <Button size="xl" variant="secondary" className="w-full" onClick={() => fileInput.current?.click()} disabled={reading !== null || bill !== null}>
               <Upload /> {reading ? 'Reading the bill...' : 'Upload a bill'}
             </Button>
             <p className="mt-2 text-xs text-muted-foreground">
-              Excel, CSV, PDF or photo. Or try a sample:{' '}
+              {DEMO ? 'Excel or CSV.' : 'Excel, CSV, PDF or photo.'} Or try a sample:{' '}
               {SAMPLE_BILLS.map((s, i) => (
                 <span key={s.url}>
                   {i > 0 && ', '}
@@ -213,12 +228,12 @@ export default function App() {
                 </span>
               ))}
             </p>
-            {billError && <p className="mt-2 text-xs text-red-600" role="alert">{billError}</p>}
+            {billError && <p className="mt-2 text-xs text-danger" role="alert">{billError}</p>}
           </section>
 
           <section>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="min-w-0 break-words text-sm font-medium">Load{lines.length > 0 && ` (${loadName})`}</h2>
+              <h2 className="min-w-0 break-words font-display text-sm">Load{lines.length > 0 && ` (${loadName})`}</h2>
               <Button size="sm" variant="outline" onClick={clearLoad} disabled={lines.length === 0 || reading !== null || bill !== null}><Trash2 /> Clear</Button>
             </div>
             {lines.length === 0 && (
@@ -227,24 +242,24 @@ export default function App() {
                 {cleared && <>{' '}<button type="button" className="underline" onClick={undoClear}>Undo clear</button></>}
               </p>
             )}
-            <table className="w-full text-xs">
+            <table className="w-full text-sm leading-snug">
               <tbody>
                 {lines.map((l) => (
                   <tr key={l.item.sku}>
-                    <td className="py-0.5 pr-2">
+                    <td className="py-1 pr-2">
                       {l.item.name}
                       <span className="ml-1 text-muted-foreground">{l.item.weight} kg</span>
-                      {l.item.fragile && <span className="ml-1 text-amber-600">fragile</span>}
-                      {l.item.estimated && <span className="ml-1 text-amber-700">estimated size</span>}
+                      {l.item.fragile && <span className="ml-1 text-warning">fragile</span>}
+                      {l.item.estimated && <span className="ml-1 text-warning">estimated size</span>}
                     </td>
-                    <td className="w-14">
+                    <td className="w-16">
                       <input
                         type="number"
                         min={0}
                         max={MAX_BOXES_PER_LINE}
                         value={l.quantity}
                         onChange={(e) => setQty(l.item.sku, Number(e.target.value))}
-                        className="w-14 rounded border px-1 py-0.5 text-right"
+                        className="h-8 w-16 rounded border border-input bg-background px-1.5 text-right"
                         aria-label={`Quantity of ${l.item.name}`}
                       />
                     </td>
@@ -256,14 +271,14 @@ export default function App() {
 
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-sm font-medium">Space</h2>
+              <h2 className="font-display text-sm">Space</h2>
               <Button size="sm" variant="outline" onClick={() => suggest()} disabled={lines.length === 0}>Suggest smallest</Button>
             </div>
-            {note && <p className="mb-2 text-xs text-blue-700">{note}</p>}
+            {note && <p className="mb-2 text-xs text-info">{note}</p>}
             <select
               value={presetId}
               onChange={(e) => { setNote(null); setPresetId(e.target.value) }}
-              className="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
+              className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
               aria-label="Space preset"
             >
               {SPACE_PRESETS.map((p) => (
@@ -277,31 +292,31 @@ export default function App() {
           </section>
 
           <section>
-            <h2 className="mb-2 text-sm font-medium">Plan</h2>
+            <h2 className="mb-2 font-display text-sm">Plan</h2>
             <StatsPanel space={space} result={result} placed={plan.placements.length} total={totalBoxes} />
             {plan.unplaced.length > 0 && (
-              <p className="mt-2 text-xs text-red-600">Did not fit ({plan.unplaced.length}): {plan.unplaced.join(', ')}</p>
+              <p className="mt-2 text-xs text-danger">Did not fit ({plan.unplaced.length}): {plan.unplaced.join(', ')}</p>
             )}
             {plan.placements.length > 0 && (
-              <p className={result.valid ? 'mt-3 text-sm text-green-600' : 'mt-3 text-sm text-red-600'}>
+              <p className={result.valid ? 'mt-3 text-sm text-success' : 'mt-3 text-sm text-danger'}>
                 {result.valid ? 'Validator: plan is valid' : 'Validator: plan has errors'}
               </p>
             )}
             <ul className="mt-1 space-y-1 text-xs">
               {result.violations.map((v, i) => (
-                <li key={i} className={v.severity === 'error' ? 'text-red-600' : 'text-amber-600'}>
+                <li key={i} className={v.severity === 'error' ? 'text-danger' : 'text-warning'}>
                   {v.severity === 'error' ? 'Error' : 'Warning'}: {v.message}
                 </li>
               ))}
             </ul>
-            <Button className="mt-3 w-full" onClick={startLoading} disabled={!result.valid || plan.placements.length === 0 || reading !== null || bill !== null}>
+            <Button size="xl" className="mt-4 w-full" onClick={startLoading} disabled={!result.valid || plan.placements.length === 0 || reading !== null || bill !== null}>
               <Play /> Start loading
             </Button>
           </section>
         </aside>
         )}
 
-        <div className="relative min-h-0">
+        <div className="world relative min-h-0 max-md:row-start-1">
           {bill && !session && (
             <BillReview
               billName={bill.name}
@@ -329,18 +344,18 @@ export default function App() {
               centreOfGravity={session && !isDone(session) ? null : result.stats.centreOfGravity}
             />
           </div>
-          <div className="absolute left-3 top-3 rounded-md border bg-white/90 p-2 text-xs shadow-sm">
-            <div className="flex items-center gap-3">
-              <span><span style={{ color: COLOURS.heavy }}>■</span> heavy (≥ {HEAVY_KG} kg)</span>
-              <span><span style={{ color: COLOURS.fragile }}>■</span> fragile</span>
-              <span><span style={{ color: COLOURS.normal }}>■</span> other</span>
-              <span>{current ? <><span style={{ color: COLOURS.highlight }}>■</span> load this now</> : '● centre of gravity'}</span>
+          <div className="scene-text pointer-events-none absolute inset-x-4 top-3 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Key colour={COLOURS.heavy}>heavy, {HEAVY_KG} kg or more</Key>
+              <Key colour={COLOURS.fragile}>fragile</Key>
+              <Key colour={COLOURS.normal}>other</Key>
+              {current ? <Key colour={COLOURS.highlight}>load this now</Key> : <Key colour="#fff" round>centre of gravity</Key>}
             </div>
-            <div className="mt-1 text-muted-foreground">Drag to rotate, scroll to zoom, hover a box for details.</div>
+            <p className="mt-1 opacity-80 max-md:hidden">Drag to turn, scroll to zoom, point at a box for details.</p>
           </div>
-          <div className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-md border bg-white/90 px-3 py-2 text-xs shadow-sm">
+          <div className="scene-text absolute inset-x-4 bottom-2 flex min-h-11 items-center gap-4 text-sm">
             {session ? (
-              <span className="flex-1">Only the boxes already loaded and the one to load now are shown.</span>
+              <span className="flex-1"><span className="max-md:hidden">Only the boxes already loaded and the one to load now are shown.</span></span>
             ) : (<>
             <span className="whitespace-nowrap">Loading step {visible} of {order.length}</span>
             <input
@@ -349,12 +364,12 @@ export default function App() {
               max={order.length}
               value={visible}
               onChange={(e) => setVisible(Number(e.target.value))}
-              className="flex-1"
+              className="min-w-0 flex-1"
               aria-label="Loading step"
             />
             </>)}
-            <label className="flex items-center gap-1 whitespace-nowrap">
-              <input type="checkbox" checked={showNumbers} onChange={(e) => setShowNumbers(e.target.checked)} />
+            <label className="flex min-h-11 items-center gap-2 whitespace-nowrap">
+              <input type="checkbox" className="size-4" checked={showNumbers} onChange={(e) => setShowNumbers(e.target.checked)} />
               Step numbers
             </label>
           </div>
@@ -362,4 +377,9 @@ export default function App() {
       </main>
     </div>
   )
+}
+
+/** One entry of the colour key. */
+function Key({ colour, round = false, children }: { colour: string; round?: boolean; children: ReactNode }) {
+  return <span className="inline-flex items-center gap-1.5"><span className={`size-2.5 ${round ? 'rounded-full' : ''}`} style={{ background: colour }} />{children}</span>
 }

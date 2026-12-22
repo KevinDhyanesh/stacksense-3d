@@ -8,7 +8,9 @@ import { defineConfig } from 'vite'
 // Vite proxies /api/* to it so the browser never sees the AI key.
 const apiPort = process.env.API_PORT ?? '8787'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // "npm run build:demo" makes the public demo website. See src/demo.ts.
+  ...(mode === 'demo' && { define: { 'import.meta.env.VITE_DEMO': '"1"' } }),
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
@@ -22,4 +24,4 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
   },
-})
+}))

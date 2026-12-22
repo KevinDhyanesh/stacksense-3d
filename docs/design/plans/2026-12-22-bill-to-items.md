@@ -1,7 +1,7 @@
 # Bill to items: implementation plan
 
 **Goal:** Upload a bill, review the matched items, build the 3D plan from them.
-**Spec:** `docs/superpowers/specs/2026-12-22-bill-to-items-design.md`
+**Spec:** `docs/design/specs/2026-12-22-bill-to-items-design.md`
 **Tech:** existing stack plus `read-excel-file` (browser) and `@google/genai` (server only).
 
 ## Constraints

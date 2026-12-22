@@ -7,7 +7,7 @@ import { PlanChanges } from './PlanChanges'
 const FRONT = { vehicle: 'cab wall', container: 'end wall', pallet: 'back edge' }
 const cm = (mm: number) => Math.round(mm / 10)
 const mm = (text: string) => (text.trim() === '' ? NaN : Number(text) * 10)
-const field = 'rounded-md border bg-background px-2 py-1'
+const field = 'h-10 rounded-md border border-input bg-background px-2'
 
 interface MisplacedPanelProps {
   id: string
@@ -41,7 +41,7 @@ export function MisplacedPanel({ id, session, space, onPreview, onAccept, onCanc
   }, [placement, onPreview])
 
   return (
-    <section className="space-y-3 rounded-lg border-2 border-amber-500 p-3 text-sm" aria-label="Box somewhere else">
+    <section className="space-y-3 rounded-lg border-2 border-warning p-3 text-sm" aria-label="Box somewhere else">
       <h3 className="font-semibold">Where is it now?</h3>
       <label className="flex items-center justify-between gap-2">
         From the {FRONT[space.kind]} (cm)
@@ -74,12 +74,12 @@ export function MisplacedPanel({ id, session, space, onPreview, onAccept, onCanc
         </label>
       )}
 
-      {'problem' in found && <p className="text-red-700" role="alert">{found.problem}</p>}
+      {'problem' in found && <p className="text-danger" role="alert">{found.problem}</p>}
       {'asPlanned' in found && <p className="text-muted-foreground">This is the planned place. Change the numbers to where the box really is.</p>}
       {'plan' in found && <PlanChanges session={session} plan={found.plan} full={found.full} />}
 
-      <Button className="w-full" disabled={!('plan' in found)} onClick={() => 'plan' in found && onAccept(applyMisplaced(session, found.plan))}>Lock it here, next box</Button>
-      <Button className="w-full" variant="outline" onClick={onCancel}>Cancel</Button>
+      <Button className="h-11 w-full" disabled={!('plan' in found)} onClick={() => 'plan' in found && onAccept(applyMisplaced(session, found.plan))}>Lock it here, next box</Button>
+      <Button className="h-11 w-full" variant="outline" onClick={onCancel}>Cancel</Button>
     </section>
   )
 }

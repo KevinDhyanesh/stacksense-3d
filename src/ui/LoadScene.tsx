@@ -1,8 +1,13 @@
-import { useMemo, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
-import { Edges, Grid, Html, OrbitControls } from '@react-three/drei'
+import { Edges, Html, OrbitControls } from '@react-three/drei'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Vector3, type EventDispatcher } from 'three'
 import { orientedDims, type ItemType, type Placement, type SpacePreset } from '@/engine'
-import { categoryOf, COLOURS } from './colours'
+import { Blueprint, BlueprintLights } from '@/world/Blueprint'
+import { Boxes } from '@/world/Boxes'
+import { ModelView } from '@/world/ModelView'
+import { buildModel, type SpaceModel } from '@/world/models'
+import { easeInOut, useReducedMotion } from '@/world/motion'
 import { S, toScene } from './scene'
 
 export interface LoadSceneProps {
@@ -16,10 +21,12 @@ export interface LoadSceneProps {
   /** Weight resting on each box, from the validator. */
   loadOnTop: Record<string, number>
   showNumbers: boolean
-  /** The box to load now, shown green. Without it, the latest box of a part-load is green. */
+  /** The box to load now. Without it, the latest box of a part-load is lit. */
   highlightId?: string | null
   centreOfGravity: { x: number; y: number; z: number } | null
 }
+
+const LABEL = 'scene-text pointer-events-none select-none whitespace-nowrap text-xs'
 
 /**
  * 3D view of a space and its placements. Engine axes map to three.js as:
@@ -29,8 +36,7 @@ export interface LoadSceneProps {
 export function LoadScene(props: LoadSceneProps) {
   const { space, placements, catalog, order, visibleCount, loadOnTop, showNumbers, highlightId, centreOfGravity } = props
   const items = useMemo(() => new Map(catalog.map((i) => [i.sku, i])), [catalog])
-  const step = useMemo(() => new Map(order.map((id, i) => [id, i + 1])), [order])
-  const [hovered, setHovered] = useState<string | null>(null)
+  const model = useMemo(() => buildModel(space), [space])
   // drei <Html> loses its content if it mounts before the canvas has connected its events
   // (its root is recreated when the DOM target changes). Mount HTML labels only once ready.
   const [ready, setReady] = useState(false)
@@ -40,97 +46,113 @@ export function LoadScene(props: LoadSceneProps) {
   const H = space.height * S
   const span = Math.max(L, W, H)
 
+  const about = (p: Placement, step: number) => {
+    const item = items.get(p.sku)!
+    const d = orientedDims(item, p.orientation)
+    return (
+      <div className="w-60 rounded-md bg-popover/95 p-3 text-xs leading-snug text-popover-foreground">
+        <div className="text-sm font-semibold">{item.name}</div>
+        <div className="text-muted-foreground">Step {step}, {p.id}</div>
+        <div>{item.weight} kg, {d.dx} × {d.dy} × {d.dz} mm</div>
+        <div>Load on top {(loadOnTop[p.id] ?? 0).toFixed(1)} kg of {item.crushLimit} kg limit</div>
+        {item.fragile && <div className="text-warning">Fragile</div>}
+        {item.estimated && <div className="text-warning">Size or weight estimated</div>}
+      </div>
+    )
+  }
+
   return (
-    <Canvas camera={{ position: [L * 0.9, span * 1.0, W * 2.4 + span * 0.4], fov: 45 }} onPointerMissed={() => setHovered(null)} onCreated={() => setReady(true)}>
-      <ambientLight intensity={0.6} />
-      <directionalLight position={[5, 10, 5]} intensity={1} />
+    <Canvas dpr={[1, 1.75]} camera={{ fov: 42, near: 0.05, far: 200, position: [L, span, span * 2] }} onCreated={() => setReady(true)}>
+      <BlueprintLights span={span} />
+      <Blueprint ground={-model.ground} ceiling={span * 1.6 + 2.5} fade={Math.max(16, span * 3.2)} keep={[-L / 2 - model.front, L / 2, W / 2]} />
       <group position={[-L / 2, 0, -W / 2]}>
-        {/* The space outline */}
+        <ModelView key={space.id} model={model} seeThrough={W} />
+        {/* The loading space itself. On open decks its top is the height limit. */}
         <mesh position={[L / 2, H / 2, W / 2]} raycast={() => null}>
           <boxGeometry args={[L, H, W]} />
-          <meshBasicMaterial transparent opacity={0.04} color="#94a3b8" depthWrite={false} />
-          <Edges color="#64748b" />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          <Edges color="#4fe3f5" transparent opacity={0.32} />
         </mesh>
-        {/* Front (cab) wall, shaded */}
-        <mesh position={[0, H / 2, W / 2]} rotation={[0, Math.PI / 2, 0]} raycast={() => null}>
-          <planeGeometry args={[W, H]} />
-          <meshBasicMaterial transparent opacity={0.12} color="#475569" side={2} depthWrite={false} />
-        </mesh>
-        {placements.map((p) => {
-          const item = items.get(p.sku)
-          const n = step.get(p.id) ?? 0
-          if (!item || n > visibleCount) return null
-          const d = orientedDims(item, p.orientation)
-          const isHover = hovered === p.id
-          const isLatest = highlightId === undefined ? n === visibleCount && visibleCount < placements.length : p.id === highlightId
-          const pos = toScene(space, { x: p.x + d.dx / 2, y: p.y + d.dy / 2, z: p.z + d.dz / 2 })
-          return (
-            <mesh
-              key={p.id}
-              position={pos}
-              onPointerOver={(e) => { e.stopPropagation(); setHovered(p.id) }}
-              onPointerOut={() => setHovered((h) => (h === p.id ? null : h))}
-            >
-              <boxGeometry args={[d.dx * S, d.dz * S, d.dy * S]} />
-              <meshStandardMaterial color={isHover || isLatest ? COLOURS.highlight : COLOURS[categoryOf(item)]} />
-              <Edges color="#0f172a" />
-              {ready && showNumbers && (
-                <Html position={[0, (d.dz * S) / 2, 0]} center className="pointer-events-none select-none rounded bg-white/85 px-1 text-[10px] font-medium text-slate-900">
-                  {n}
-                </Html>
-              )}
-              {ready && isHover && (
-                <Html position={[0, (d.dz * S) / 2 + 0.05, 0]} center className="pointer-events-none z-10">
-                  <div className="w-56 rounded-md border bg-white p-2 text-[11px] leading-snug text-slate-900 shadow">
-                    <div className="font-medium">{item.name}</div>
-                    <div className="text-slate-500">{p.id} · step {n}</div>
-                    <div>
-                      {item.weight} kg · {d.dx} × {d.dy} × {d.dz} mm
-                    </div>
-                    <div>
-                      Load on top {(loadOnTop[p.id] ?? 0).toFixed(1)} kg of {item.crushLimit} kg limit
-                    </div>
-                    {item.fragile && <div className="text-amber-600">Fragile</div>}
-                    {item.estimated && <div className="text-amber-600">Size or weight estimated</div>}
-                  </div>
-                </Html>
-              )}
-            </mesh>
-          )
-        })}
+        <Boxes
+          key={`boxes-${space.id}`}
+          space={space}
+          placements={placements}
+          items={items}
+          order={order}
+          visibleCount={visibleCount}
+          highlightId={highlightId}
+          showNumbers={ready && showNumbers}
+          about={ready ? about : undefined}
+          delay={0.5}
+        />
 
-        {/* Labels for the front and the door end */}
+        {/* Labels for the front, the door end and the sides */}
         {ready && (<>
-        <Html position={[L, H + 0.05, W / 2]} center className="pointer-events-none select-none whitespace-nowrap text-[11px] text-slate-500">
-          {space.kind === 'pallet' ? 'Front' : 'Door / tailgate'}
-        </Html>
-        <Html position={[0, H + 0.05, W / 2]} center className="pointer-events-none select-none whitespace-nowrap text-[11px] text-slate-500">
-          {space.kind === 'vehicle' ? 'Front (cab)' : 'Back'}
-        </Html>
-        {(['Left', 'Right'] as const).map((side) => (
-          <Html key={side} position={toScene(space, { x: space.length / 2, y: side === 'Left' ? 0 : space.width, z: space.height + 50 })} center className="pointer-events-none select-none whitespace-nowrap text-[11px] text-slate-500">
-            {side}
-          </Html>
-        ))}
+          <Html position={[L, H + 0.1, W / 2]} center zIndexRange={[10, 0]} className={LABEL}>{space.kind === 'pallet' ? 'Front' : 'Door / tailgate'}</Html>
+          <Html position={[0, H + 0.1, W / 2]} center zIndexRange={[10, 0]} className={LABEL}>{space.kind === 'vehicle' ? 'Front (cab)' : 'Back'}</Html>
+          {(['Left', 'Right'] as const).map((side) => (
+            <Html key={side} position={toScene(space, { x: space.length / 2, y: side === 'Left' ? 0 : space.width, z: space.height + 100 })} center zIndexRange={[10, 0]} className={LABEL}>{side}</Html>
+          ))}
         </>)}
 
-        {/* Centre of gravity: a small sphere on the floor plus a dashed line up to its height */}
+        {/* Centre of gravity: a small sphere at its height, and a ring on the floor below it */}
         {centreOfGravity && visibleCount >= placements.length && (
           <group position={toScene(space, { ...centreOfGravity, z: 0 })}>
             {/* Drawn on top of the boxes (no depth test) so it is visible inside the load */}
             <mesh position={[0, centreOfGravity.z * S, 0]} raycast={() => null} renderOrder={10}>
               <sphereGeometry args={[span * 0.012, 16, 16]} />
-              <meshBasicMaterial color="#111827" depthTest={false} />
+              <meshBasicMaterial color="#ffffff" depthTest={false} transparent />
             </mesh>
             <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null} renderOrder={10}>
               <ringGeometry args={[span * 0.015, span * 0.022, 32]} />
-              <meshBasicMaterial color="#111827" depthTest={false} side={2} />
+              <meshBasicMaterial color="#ffffff" depthTest={false} transparent side={2} />
             </mesh>
           </group>
         )}
       </group>
-      <Grid args={[40, 40]} cellSize={0.5} sectionSize={1} fadeDistance={40} position={[0, -0.001, 0]} />
-      <OrbitControls makeDefault target={[0, H / 3, 0]} />
+      <OrbitControls makeDefault enableDamping dampingFactor={0.12} maxPolarAngle={Math.PI * 0.495} minDistance={span * 0.4} maxDistance={span * 6} />
+      <CameraMove id={space.id} L={L} W={W} H={H} model={model} />
     </Canvas>
   )
+}
+
+const MOVE_S = 1.1
+
+/** Moves the camera to a view of the whole space when another one is chosen. The person can take over at any time. */
+function CameraMove({ id, L, W, H, model }: { id: string; L: number; W: number; H: number; model: SpaceModel }) {
+  const still = useReducedMotion()
+  const camera = useThree((s) => s.camera)
+  const controls = useThree((s) => s.controls) as (EventDispatcher<{ start: object }> & { target: Vector3; update: () => void }) | null
+  const wide = useThree((s) => s.size.width / Math.max(1, s.size.height))
+  const move = useRef<{ from: Vector3; aim: Vector3; t: number } | null>(null)
+  // Only read when a move starts: resizing the window must not take the view away from the person.
+  const shape = useRef(wide)
+  useEffect(() => { shape.current = wide }, [wide])
+
+  const goal = useMemo(() => {
+    const long = L + model.front + model.behind
+    return { long, target: new Vector3((model.behind - model.front) * 0.42, H * 0.3 - model.ground * 0.25, 0) }
+  }, [L, H, model])
+
+  useEffect(() => {
+    if (!controls) return
+    move.current = { from: camera.position.clone(), aim: controls.target.clone(), t: 0 }
+    const stop = () => { move.current = null }
+    controls.addEventListener('start', stop)
+    return () => controls.removeEventListener('start', stop)
+  }, [id, controls, camera])
+
+  useFrame((_, delta) => {
+    const m = move.current
+    if (!m || !controls) return
+    m.t = still ? 1 : Math.min(1, m.t + delta / MOVE_S)
+    const size = Math.max(goal.long, H * 2.05, W * 1.6) * 1.28 * Math.max(1, 1.35 / shape.current)
+    const to = new Vector3(0.52, 0.5, 1).normalize().multiplyScalar(size * 1.05).add(goal.target)
+    const k = easeInOut(m.t)
+    camera.position.lerpVectors(m.from, to, k)
+    controls.target.lerpVectors(m.aim, goal.target, k)
+    controls.update()
+    if (m.t === 1) move.current = null
+  })
+  return null
 }

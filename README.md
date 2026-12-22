@@ -1,10 +1,53 @@
+<p align="center">
+  <a href="https://stacksense-3d.vercel.app"><img src="docs/images/start-page.png" alt="StackSense 3D start page: a purple blueprint world with a loaded Tata Ace" width="100%"/></a>
+</p>
+
 # StackSense 3D
 
-Turns a warehouse dispatch bill into a safer, space-efficient 3D loading plan for Indian goods
-vehicles, pallets and containers. Final-year major project; Review 1 is on **9 Jan 2027**.
+**From dispatch bill to loaded truck.** StackSense reads a warehouse bill, works out where every box should go,
+shows it in 3D and guides the loader one box at a time. Built for Indian goods vehicles, pallets and containers.
 
-> Honest claim: StackSense *reduces damage risk using standard loading rules*. It does not
-> guarantee safety or simulate road physics; support and load checks are simplified approximations.
+### [Try the live demo](https://stacksense-3d.vercel.app)
+
+> **This is a demo and a work in progress.** It is my final-year major project and is still being built and tested.
+> Vehicle sizes are approximate and some box sizes are estimates, so please don't load a real truck from it yet.
+
+## What it does
+
+| | |
+|---|---|
+| <img src="docs/images/check-bill.png" alt="The Check the bill table with matched products and one line waiting for a check"/> | **Reads the bill.** Upload Excel, CSV, a PDF or a photo. Each line is matched to a product, and anything doubtful waits for your check. |
+| <img src="docs/images/plan.png" alt="A planned Tata Ace load in 3D, coloured by heavy, fragile and other boxes"/> | **Plans the load.** Heavy boxes go low, fragile ones on top, and the weight sits near the middle. A separate checker tests every plan. |
+| <img src="docs/images/loading-guide.png" alt="The loading guide at step 15 of 36, with the next box highlighted"/> | **Guides the loader.** One box at a time: what it is, where it goes and which way it faces. Progress is kept after a refresh. |
+| <img src="docs/images/replan.png" alt="Two missing bags: 3 boxes change place, against 28 when planning again"/> | **Replans when something goes wrong.** A box is missing or in the wrong place? It changes as little as possible, and loaded boxes stay put. |
+| <img src="docs/images/container.png" alt="The same load in a 20 ft container"/> | **Fits different spaces.** Four goods vehicles, a pallet, and 20 ft and 40 ft containers. |
+
+## Result so far
+
+Boxes that change place when one box goes wrong, averaged over 500 computer-made cases each:
+
+| | Plan everything again | StackSense |
+|---|---|---|
+| A box is missing | 5.78 | **0.06** |
+| A box is in the wrong place | 9.16 | **3.73** |
+
+The trade-offs and limits are in [docs/replanning.md](docs/replanning.md).
+
+## Status
+
+- [x] Load planner, plan checker and 3D view
+- [x] Bill reading and product matching
+- [x] Step-by-step loading guide
+- [x] Replanning for missing and misplaced boxes
+- [x] Public demo website (Excel and CSV bills; AI photo reading runs only in the local app)
+- [ ] Measure real vehicles and check the sizes
+- [ ] Test with photos of real printed bills
+- [ ] Test on real phones in a warehouse
+
+StackSense *reduces damage risk using standard loading rules*. It does not guarantee safety or simulate road physics;
+support and load checks are simplified approximations.
+
+**Built with** React, TypeScript, Vite, Three.js (React Three Fiber), Tailwind CSS, Express, Google Gemini and Vitest.
 
 ## Run it locally (Windows)
 
@@ -30,6 +73,15 @@ Open <http://localhost:5173>. `npm run dev` starts two things side by side:
 Vite forwards every `/api/*` request to the local API, so the browser only ever talks to port 5173.
 Check the API with <http://localhost:5173/api/health>.
 
+## Signing in
+
+The first person to open the app creates the manager account. A manager can then add the rest of the crew
+with **Add crew**. Accounts are kept in `.stacksense-3d\users.json` in your Windows user folder, on this
+computer only and outside the project, so they are never served to a browser or put on GitHub.
+Passwords are stored as salted scrypt hashes, and a sign-in lasts 12 hours. If someone forgets their
+password, the manager removes them and adds them again. If the manager forgets the
+password, stop the app, delete that file and create the accounts again. Bills, products and loading progress are not affected.
+
 Other commands:
 
 ```powershell
@@ -38,6 +90,12 @@ npm run test:watch
 npm run build     # type-check and production build
 npm run lint
 ```
+
+## Demo website
+
+`npm run build:demo` builds a public version into `dist` with no server, AI key or accounts: Excel and CSV bills,
+planning, loading and replanning all run in the visitor's browser. The sample photo shows a saved reading.
+Vercel uses this build (see `vercel.json`). Never add the AI key to Vercel: the demo does not use it.
 
 ## Project layout
 
@@ -69,7 +127,16 @@ src/
   loading/
     session.ts       Confirm, lock, undo, missing and misplaced boxes, saved progress
     describe.ts      Each loading step in words
+  auth/client.ts     Calls the accounts API
+  fonts/             Zen Dots and Jura, both under the SIL Open Font License
+  world/
+    models.ts        3D models of the vehicles, containers and pallet, built from each preset's size
+    ModelView.tsx    Draws a model line by line, then solid
+    Blueprint.tsx    Moving grid, stars and the glow that follows the cursor
+    Boxes.tsx        Boxes that slide in through the door
+    StartScene.tsx   The 3D world of the start page
   ui/
+    StartPage.tsx, AccountMenu.tsx  Start page, sign-in, adding crew
     BillReview.tsx   The "Check the bill" table
     LoadingGuide.tsx, MissingPanel.tsx, MisplacedPanel.tsx, PlanChanges.tsx  The loading guide
     LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
@@ -83,12 +150,13 @@ docs/
   lib/utils.ts       shadcn `cn` helper
 server/
   index.ts, app.ts   Local API server: /api/health, /api/extract, /api/estimate
+  auth.ts            Accounts and sign-in: /api/auth
   ai/                AI provider interface, the Gemini provider, answer checking
 .env.example         Copy to .env; .env is gitignored
 ```
 
 Stack: React + TypeScript + Vite, Tailwind CSS v4 + shadcn/ui, React Three Fiber + Drei, Vitest,
-Express for the local API. Storage is browser `localStorage` (catalog and saved scenarios).
+Express for the local API. Storage is browser `localStorage`.
 
 ### Adding shadcn components
 
@@ -162,15 +230,17 @@ fails the validator on some loads, as it should.
 
 ## The 3D view
 
-- **Colours:** red for heavy boxes (25 kg or more), amber for fragile, blue for the rest. The box
-  being looked at, and the latest box when stepping through the load, turn green.
+- **Colours:** magenta for heavy boxes (25 kg or more), amber for fragile, violet for the rest. The box
+  to load now, and the latest box when stepping through the load, are mint.
+- **Models** fit the preset's loading size exactly. What is outside the loading space (cab, wheels) is
+  approximate and not a copy of a real model. The container wall nearest to you is left out so the load stays visible.
 - **Hover a box** to see its name, step number, weight, size as placed, and how much weight rests on
   it against its crush limit.
 - **Loading step slider** shows the load being built box by box in loading order. Tick
   *Step numbers* to label every box.
-- **Centre of gravity** is the black dot (with a ring on the floor below it). The panel shows how far
+- **Centre of gravity** is the white dot (with a ring on the floor below it). The panel shows how far
   it is from the middle, against the preset's limits.
-- The shaded wall is the front (cab side). The door or tailgate is the far end.
+- The cab is at the front. The door or tailgate is the far end.
 
 ## Guided loading
 
@@ -241,23 +311,8 @@ manufacturer's page before benchmarking. Open-deck vehicle heights are a stackin
 | 20 ft container | 5898 × 2352 × 2393 | 28200 |
 | 40 ft container | 12032 × 2352 × 2393 | 26700 |
 
-## One-week build plan (22 to 28 Dec 2026)
+## Testing rules
 
-Each day ends with something that runs. If a day slips, cut Day 6 first.
-
-| Day | Date | Goal | Done when |
-|---|---|---|---|
-| 1 | Mon 22 Dec | **Setup + validator** | Repo, scaffold, presets, validator with hand-checked tests ✅ |
-| 2 | Tue 23 Dec | **Packer** | Greedy extreme-point packer, heavy-low / fragile-top ordering, every result passes the validator, smallest-vehicle suggestion, 1,000 seeded random stress tests with zero failures ✅ |
-| 3 | Wed 24 Dec | **3D view** | Packer output in React Three Fiber, fragile and heavy colour-coded, utilisation and weight stats, product catalog ✅ |
-| 4 | Thu 25 Dec | **Bill to items** | Upload Excel or photo, AI extraction through the local API, catalog match in localStorage, flagged estimates, editable items table ✅ |
-| 5 | Fri 26 Dec | **Guided loading** | Step-by-step guide, confirm and lock each box ✅ |
-| 6 | Sat 27 Dec | **Replanning** | Missing-item disruption, full replanning (A) and dependency-aware replanning (C), changed-box count compared ✅ |
-| 7 | Sun 28 Dec | **Polish** | Dependency graph view, demo script, dry run, backup screenshots |
-
-Assumed defaults (change if needed): one delivery stop per trip; demo bill input is Excel plus a photo.
-
-### Guardrails
 
 1. The validator came first; every packer and replanner output must pass it.
 2. Hand-checkable tests with 3 to 4 boxes.

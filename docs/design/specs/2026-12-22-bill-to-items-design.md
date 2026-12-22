@@ -22,7 +22,7 @@ loading plan, so this day connects a real bill to the packer.
 | OCR on the laptop (Tesseract) | No key at all, but poor on phone photos and tables |
 
 The AI provider sits behind one interface (`server/ai/provider.ts`). Gemini is the assumed default because
-its Flash models have a free tier; KEV has not confirmed the provider.
+its Flash models have a free tier; the provider is not final.
 
 ## How it behaves
 1. **Read.** Excel/CSV: find the header row by its column names, skip tax, freight and total rows.
