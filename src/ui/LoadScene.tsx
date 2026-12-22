@@ -18,6 +18,8 @@ export interface LoadSceneProps {
   /** Weight resting on each box, from the validator. */
   loadOnTop: Record<string, number>
   showNumbers: boolean
+  /** The box to load now, shown green. Without it, the latest box of a part-load is green. */
+  highlightId?: string | null
   centreOfGravity: { x: number; y: number; z: number } | null
 }
 
@@ -27,7 +29,7 @@ export interface LoadSceneProps {
  * The front wall (cab) is at engine x = 0, on the left of the default camera view.
  */
 export function LoadScene(props: LoadSceneProps) {
-  const { space, placements, catalog, order, visibleCount, loadOnTop, showNumbers, centreOfGravity } = props
+  const { space, placements, catalog, order, visibleCount, loadOnTop, showNumbers, highlightId, centreOfGravity } = props
   const items = useMemo(() => new Map(catalog.map((i) => [i.sku, i])), [catalog])
   const step = useMemo(() => new Map(order.map((id, i) => [id, i + 1])), [order])
   const [hovered, setHovered] = useState<string | null>(null)
@@ -62,7 +64,7 @@ export function LoadScene(props: LoadSceneProps) {
           if (!item || n > visibleCount) return null
           const d = orientedDims(item, p.orientation)
           const isHover = hovered === p.id
-          const isLatest = n === visibleCount && visibleCount < placements.length
+          const isLatest = highlightId === undefined ? n === visibleCount && visibleCount < placements.length : p.id === highlightId
           const pos: [number, number, number] = [(p.x + d.dx / 2) * S, (p.z + d.dz / 2) * S, (p.y + d.dy / 2) * S]
           return (
             <mesh
