@@ -94,8 +94,12 @@ function findPlace(session: LoadingSession, space: SpacePreset, id: string, { fr
   const planned = session.placements.find((p) => p.id === id)!
   const item = load.items.find((i) => i.sku === planned.sku)!
   const dims = orientedDims(item, way)
-  const y = wall === 'left' ? mm(side) : space.width - mm(side) - dims.dy
-  const place = whereItStands(load, id, { x: mm(front), y, on, orientation: way })
+  // The form shows whole centimetres. A distance left as it was means the exact planned one.
+  const measured = (text: string, exact: number) => (text === String(cm(exact)) ? exact : mm(text))
+  const right = space.width - planned.y - orientedDims(item, planned.orientation).dy
+  const x = measured(front, planned.x)
+  const y = wall === 'left' ? measured(side, planned.y) : space.width - measured(side, right) - dims.dy
+  const place = whereItStands(load, id, { x, y, on, orientation: way })
   if ('problem' in place) return place
   const asPlanned = sameSize(dims, orientedDims(item, planned.orientation)) && changedPlaces([{ ...planned, orientation: way }], [place.placement]).length === 0
   if (asPlanned) return { ...place, asPlanned }

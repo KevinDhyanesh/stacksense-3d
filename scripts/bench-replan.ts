@@ -9,10 +9,11 @@ import { toBox } from '../src/engine/geometry'
 
 const LOADS = 500
 let rng = createRng(2027)
+let skipped = 0
 const vehicles = ['tata-ace', 'bada-dost', 'truck-14ft'].map(getPreset)
 
 interface Row { changed: number; lost: number; out: number; errors: number; tried: number; ms: number; used: number }
-interface Case { a: Row; c: Row; noise: number; left: number; supports: boolean; full: boolean }
+interface Case { a: Row; c: Row; noise: number; left: number; supports: boolean; widened: number }
 
 function collect(kind: 'missing' | 'misplaced'): Case[] {
 rng = createRng(2027)
@@ -31,7 +32,7 @@ while (cases.length < LOADS) {
   const missing = plan.placements.find((p) => p.id === order[confirmed.length])!
   const input = { placements: plan.placements, order, unplaced: plan.unplaced, confirmed, items, space, sku: missing.sku, count: 1 }
   const at = kind === 'misplaced' ? wrongPlace(input, missing.id) : null
-  if (kind === 'misplaced' && !at) continue
+  if (kind === 'misplaced' && !at) { skipped++; continue }
 
   const measure = (run: () => Replan): [Row, Replan] => {
     const start = performance.now()
@@ -44,7 +45,7 @@ while (cases.length < LOADS) {
   const [c, result] = measure(() => (at ? replanMisplaced(input, at) : replanMissing(input)))
   // Control: what A changes when nothing is missing, so is not caused by the missing box.
   const noise = replanFull({ ...input, count: 0 }).changed.length
-  cases.push({ a, c, noise, left: order.length - confirmed.length - 1, supports: carries(missing.id, items, plan.placements), full: result.method === 'full' })
+  cases.push({ a, c, noise, left: order.length - confirmed.length - 1, supports: carries(missing.id, items, plan.placements), widened: result.widened })
 }
 return cases
 }
@@ -85,12 +86,15 @@ function table(title: string, rows: Case[]) {
   line('Cases where nothing changes (%)', [rows.filter((r) => touched(r.a) === 0), rows.filter((r) => touched(r.c) === 0)].map((x) => ((100 * x.length) / rows.length).toFixed(0)))
   line('Rule errors, all cases', [rows.reduce((s, r) => s + r.a.errors, 0), rows.reduce((s, r) => s + r.c.errors, 0)])
   console.log(`\nC left out fewer boxes than A in ${rows.filter((r) => r.c.out < r.a.out).length} cases and more in ${rows.filter((r) => r.c.out > r.a.out).length}.`)
-  console.log(`C changed fewer boxes in ${rows.filter((r) => r.c.changed < r.a.changed).length}, the same in ${rows.filter((r) => r.c.changed === r.a.changed).length}, more in ${rows.filter((r) => r.c.changed > r.a.changed).length}. C fell back to A in ${rows.filter((r) => r.full).length}.`)
+  console.log(`C changed fewer boxes in ${rows.filter((r) => r.c.changed < r.a.changed).length}, the same in ${rows.filter((r) => r.c.changed === r.a.changed).length}, more in ${rows.filter((r) => r.c.changed > r.a.changed).length}.`)
+  const by = (share: number) => rows.filter((r) => r.widened === share).length
+  console.log(`C planned again only the affected boxes in ${by(0)} cases, also the last 25% of the others in ${by(0.25)}, 50% in ${by(0.5)}, 75% in ${by(0.75)}, and fell back to A in ${by(1)}.`)
 }
 for (const kind of ['missing', 'misplaced'] as const) {
   const cases = collect(kind)
   console.log(`\n### ${kind === 'missing' ? 'One box is missing' : 'One box is put in the wrong place'}`)
   table('All cases', cases)
+  if (kind === 'misplaced') console.log(`\n${skipped} more loads were skipped because 40 random tries found no safe wrong place.`)
   if (kind === 'missing') {
     console.log(`\nControl: with nothing missing, A changes ${mean(cases.map((c) => c.noise)).toFixed(2)} boxes on average.`)
     table('Something rested on the missing box', cases.filter((c) => c.supports))

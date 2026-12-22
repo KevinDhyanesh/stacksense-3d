@@ -18,7 +18,7 @@ is safe the plan should adapt to the loader, not the other way round.
 | **C: lock it, re-place only what collides with it, is shut in behind it or lost its support (chosen)** | Reuses the Day 6 links |
 
 ## Rules
-1. The loader measures by hand, so overlaps of up to 3 cm with a wall or loaded box are closed up to touching.
+1. The loader measures by hand, so overlaps of up to 3 cm with a wall, a loaded box or a box still to come are closed up to touching.
 2. The height is worked out from what the box stands on.
 3. "Safe" means the loaded boxes pass the validator with the box where it is.
 4. Copies are interchangeable: another copy may take the planned place that is now empty, if that changes fewer boxes.
