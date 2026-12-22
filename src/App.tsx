@@ -176,6 +176,7 @@ export default function App() {
             saved={progressSaved}
             onConfirm={(id) => updateSession(confirmBox(session, id))}
             onUndo={() => updateSession(undoLast(session))}
+            onReplan={updateSession}
             onEnd={() => updateSession(null)}
           />
         ) : (

@@ -1,0 +1,186 @@
+import { footprintOverlap, toBox, type Box } from './geometry'
+import { packBoxes, skuOf, sortForPacking } from './packer'
+import { loadingSequence, type LoadingSequence } from './sequence'
+import { DEFAULT_VALIDATION_OPTIONS, type ItemType, type Placement, type SpacePreset } from './types'
+import { validatePlan } from './validator'
+
+/** A partly loaded plan in which some boxes of one product turn out to be missing. */
+export interface MissingInput {
+  placements: Placement[]
+  /** Loading order of the current plan. */
+  order: string[]
+  /** Boxes the current plan has no room for. */
+  unplaced: string[]
+  /** Boxes already loaded, in the order they went in. They never move. */
+  confirmed: string[]
+  items: ItemType[]
+  space: SpacePreset
+  sku: string
+  count: number
+}
+
+export interface Replan extends LoadingSequence {
+  placements: Placement[]
+  unplaced: string[]
+  /** 'dependency' = only what lost its support was planned again; 'full' = everything not loaded was. */
+  method: 'dependency' | 'full'
+  /** Boxes that stand somewhere the old plan had none of their kind. */
+  changed: string[]
+  /** Boxes that had a place before and have none now. */
+  lost: string[]
+  /** Box positions tried and "rests on" links followed, to compare the work done. */
+  tried: number
+  visited: number
+}
+
+/** Moves smaller than this (mm) are not worth calling a change. */
+const SAME_PLACE = 50
+
+/** How many boxes of a product can still be missing: all that are not loaded yet. */
+export function notLoaded({ placements, unplaced, confirmed, sku }: Pick<MissingInput, 'placements' | 'unplaced' | 'confirmed' | 'sku'>): number {
+  return placements.filter((p) => p.sku === sku && !confirmed.includes(p.id)).length + unplaced.filter((id) => skuOf(id) === sku).length
+}
+
+/**
+ * Approach A: keep the loaded boxes and plan every other box again.
+ *
+ * The old plan was centred after packing, so A starts from the corner of that plan, not of the vehicle.
+ * Otherwise it would move boxes only because of the centring, which would make it look worse than it is.
+ */
+export function replanFull(input: MissingInput): Replan {
+  const { placements, order, unplaced, confirmed, items, space, sku, count } = input
+  const spare = takeSpare(unplaced, sku, count)
+  const waiting = order.slice(confirmed.length)
+  const gone = new Set(waiting.filter((id) => skuOf(id) === sku).slice(-(count - spare.taken) || waiting.length))
+  const todo = [...waiting.filter((id) => !gone.has(id)), ...spare.left]
+  const run = (corner?: { x: number; y: number }) => packBoxes(sortForPacking(todo.map((id) => box(id, items))), space, {
+    fixed: placements.filter((p) => confirmed.includes(p.id)), loaded: confirmed, items, corner,
+  })
+  let packed = run({ x: Math.min(...placements.map((p) => p.x)), y: Math.min(...placements.map((p) => p.y)) })
+  if (packed.unplaced.length > 0) {
+    // The strip in front of or beside the old plan may be just what is needed.
+    const wider = run()
+    const tried = packed.tried + wider.tried
+    packed = { ...(wider.unplaced.length < packed.unplaced.length ? wider : packed), tried }
+  }
+  return finish(input, packed.placements, packed.unplaced, 'full', packed.tried, 0)
+}
+
+/**
+ * Approach C: follow the "rests on" links up from the gap and plan again only what lost its support.
+ *
+ * Boxes of one product are interchangeable, so the gap is put where it disturbs least. The whole plan
+ * is checked afterwards. When that fails, or a box loses its place, full replanning is tried too.
+ */
+export function replanMissing(input: MissingInput): Replan {
+  const { placements, order, unplaced, confirmed, items, space, sku, count } = input
+  const spare = takeSpare(unplaced, sku, count)
+  const graph = restsOnGraph(placements, items)
+  const locked = new Set(confirmed)
+  let visited = 0
+
+  let gone = new Set<string>()
+  let fallen = new Set<string>()
+  for (let n = spare.taken; n < count; n++) {
+    let best: { id: string; fallen: Set<string> } | null = null
+    // From the last box to load, so that a tie leaves the earlier steps as they are.
+    for (const id of [...order].reverse()) {
+      if (skuOf(id) !== sku || locked.has(id) || gone.has(id)) continue
+      const result = fallsWithout(new Set([...gone, id]), graph, false)
+      visited += result.visited
+      if (!best || result.fallen.size < best.fallen.size) best = { id, fallen: result.fallen }
+    }
+    if (!best) break
+    gone = new Set([...gone, best.id])
+    fallen = best.fallen
+  }
+
+  const keep = () => placements.filter((p) => !gone.has(p.id) && !fallen.has(p.id))
+  if (!validatePlan(keep(), items, space).valid) {
+    // The weight now goes down another way and is too much somewhere: take off everything above the gap.
+    const all = fallsWithout(gone, graph, true)
+    visited += all.visited
+    fallen = all.fallen
+  }
+
+  const again = sortForPacking([...fallen].map((id) => box(id, items)))
+  const waiting = spare.left.map((id) => box(id, items))
+  const packed = packBoxes([...again, ...waiting], space, { fixed: keep(), loaded: confirmed, items })
+  const result = finish(input, packed.placements, packed.unplaced, 'dependency', packed.tried, visited)
+  const sound = validatePlan(result.placements, items, space).valid
+  if (sound && result.lost.length === 0) return result
+
+  const full = replanFull(input)
+  const total = { tried: result.tried + full.tried, visited }
+  return !sound || full.unplaced.length < result.unplaced.length ? { ...full, ...total } : { ...result, ...total }
+}
+
+const box = (id: string, items: ItemType[]) => ({ id, item: items.find((i) => i.sku === skuOf(id))! })
+
+/** Missing boxes come first from those that had no room, because leaving them out changes nothing. */
+function takeSpare(unplaced: string[], sku: string, count: number) {
+  const spare = unplaced.filter((id) => skuOf(id) === sku).slice(0, count)
+  return { taken: spare.length, left: unplaced.filter((id) => !spare.includes(id)) }
+}
+
+interface Graph {
+  boxes: Map<string, Box>
+  /** For each box, the boxes directly under it with contact area, and the boxes directly on it. */
+  under: Map<string, { id: string; area: number }[]>
+  above: Map<string, string[]>
+}
+
+function restsOnGraph(placements: Placement[], items: ItemType[]): Graph {
+  const eps = DEFAULT_VALIDATION_OPTIONS.epsilon
+  const boxes = new Map(placements.map((p) => [p.id, toBox(p, items.find((i) => i.sku === p.sku)!)]))
+  const under: Graph['under'] = new Map()
+  const above: Graph['above'] = new Map(placements.map((p) => [p.id, []]))
+  for (const [id, a] of boxes) {
+    const below = a.z <= eps ? [] : [...boxes].filter(([, b]) => Math.abs(b.z + b.dz - a.z) <= eps && footprintOverlap(a, b) > 0)
+    under.set(id, below.map(([other, b]) => ({ id: other, area: footprintOverlap(a, b) })))
+    for (const [other] of below) above.get(other)!.push(id)
+  }
+  return { boxes, under, above }
+}
+
+/** Boxes that cannot stay when `gone` are left out. With `all`, every box above the gap counts. */
+function fallsWithout(gone: Set<string>, { boxes, under, above }: Graph, all: boolean) {
+  const fallen = new Set<string>()
+  const queue = [...gone]
+  let visited = 0
+  while (queue.length > 0) {
+    for (const id of above.get(queue.shift()!)!) {
+      visited++
+      if (gone.has(id) || fallen.has(id)) continue
+      const b = boxes.get(id)!
+      const held = under.get(id)!.filter((s) => !gone.has(s.id) && !fallen.has(s.id)).reduce((sum, s) => sum + s.area, 0)
+      if (!all && held + 1e-9 >= DEFAULT_VALIDATION_OPTIONS.minSupportRatio * b.dx * b.dy) continue
+      fallen.add(id)
+      queue.push(id)
+    }
+  }
+  return { fallen, visited }
+}
+
+function finish(input: MissingInput, placements: Placement[], unplaced: string[], method: Replan['method'], tried: number, visited: number): Replan {
+  const had = new Set(input.placements.map((p) => p.id))
+  const hadNoRoom = new Set(input.unplaced)
+  return {
+    placements, unplaced, method, tried, visited,
+    changed: changedPlaces(input.placements, placements).filter((id) => !hadNoRoom.has(id)),
+    lost: unplaced.filter((id) => had.has(id)),
+    ...loadingSequence(placements, input.items, input.space, input.confirmed),
+  }
+}
+
+/** Boxes of the new plan with no box of the same product planned there before, standing the same way. */
+export function changedPlaces(before: Placement[], after: Placement[]): string[] {
+  const free = [...before]
+  const near = (a: Placement, b: Placement) =>
+    a.sku === b.sku && a.orientation === b.orientation && Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z)) <= SAME_PLACE
+  return after.filter((p) => {
+    const i = free.findIndex((q) => near(p, q))
+    if (i >= 0) free.splice(i, 1)
+    return i < 0
+  }).map((p) => p.id)
+}

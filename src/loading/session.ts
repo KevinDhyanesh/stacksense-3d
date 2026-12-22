@@ -1,5 +1,5 @@
 import { isItem } from '@/bill/store'
-import { ALL_ORIENTATIONS, loadingSequence, SPACE_PRESETS, validatePlan, type LoadLine, type PackResult, type Placement, type SpacePreset } from '@/engine'
+import { ALL_ORIENTATIONS, loadingSequence, notLoaded, replanMissing, SPACE_PRESETS, validatePlan, type LoadLine, type PackResult, type MissingInput, type Placement, type Replan, type SpacePreset } from '@/engine'
 
 /**
  * One truck being loaded. It holds the placements themselves, not only the bill, so nothing the
@@ -16,6 +16,8 @@ export interface LoadingSession {
   liftOver: string[]
   /** How many boxes, from the start of `order`, are confirmed and locked. */
   confirmed: number
+  /** Boxes on the bill that were not there, by product. */
+  missing: { sku: string; count: number }[]
 }
 
 export const SESSION_KEY = 'stacksense.loading.v1'
@@ -23,7 +25,7 @@ type SessionStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export function startSession({ loadName, space, lines, plan }: { loadName: string; space: SpacePreset; lines: LoadLine[]; plan: PackResult }): LoadingSession {
   const { placements, unplaced } = plan
-  return { loadName, spaceId: space.id, lines, placements, unplaced, ...loadingSequence(placements, lines.map((l) => l.item), space), confirmed: 0 }
+  return { loadName, spaceId: space.id, lines, placements, unplaced, ...loadingSequence(placements, lines.map((l) => l.item), space), confirmed: 0, missing: [] }
 }
 
 /** The box to load now, or null when every box is in. */
@@ -36,11 +38,39 @@ export const confirmBox = (s: LoadingSession, id: string): LoadingSession => (ne
 /** Takes back the last confirmed box. */
 export const undoLast = (s: LoadingSession): LoadingSession => (s.confirmed > 0 ? { ...s, confirmed: s.confirmed - 1 } : s)
 
+/** What the replanner needs to know when `count` boxes of the product being loaded are missing. */
+export function missingInput(s: LoadingSession, space: SpacePreset, count: number): MissingInput {
+  const next = nextBox(s)
+  const { placements, order, unplaced } = s
+  return {
+    placements, order, unplaced, space, count, confirmed: order.slice(0, s.confirmed), items: s.lines.map((l) => l.item),
+    sku: placements.find((p) => p.id === next)?.sku ?? '',
+  }
+}
+
+/** How many boxes of the product being loaded are still to come, so could be missing. */
+export const mayBeMissing = (s: LoadingSession, space: SpacePreset) => notLoaded(missingInput(s, space, 0))
+
+/** What would change if `count` boxes of the product being loaded are missing. Changes nothing yet. */
+export const planWithout = (s: LoadingSession, space: SpacePreset, count: number) => replanMissing(missingInput(s, space, count))
+
+/** Goes on with the new plan. Boxes already confirmed keep their place and stay locked. */
+export function applyMissing(s: LoadingSession, sku: string, count: number, { placements, unplaced, order, liftOver }: Replan): LoadingSession {
+  const before = s.missing.find((m) => m.sku === sku)?.count ?? 0
+  return {
+    ...s, placements, unplaced, order, liftOver,
+    lines: s.lines.map((l) => (l.item.sku === sku ? { ...l, quantity: l.quantity - count } : l)),
+    missing: [...s.missing.filter((m) => m.sku !== sku), { sku, count: before + count }],
+  }
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isTexts = (v: unknown): v is string[] => Array.isArray(v) && v.every((t) => typeof t === 'string')
 const isLine = (v: unknown): v is LoadLine => isRecord(v) && isItem(v.item) && Number.isInteger(v.quantity) && (v.quantity as number) >= 0
 const isPlacement = (v: unknown): v is Placement =>
   isRecord(v) && typeof v.id === 'string' && typeof v.sku === 'string' && [v.x, v.y, v.z].every(Number.isFinite) && ALL_ORIENTATIONS.some((o) => o === v.orientation)
+
+const isMissing = (v: unknown): v is LoadingSession['missing'][number] => isRecord(v) && typeof v.sku === 'string' && Number.isInteger(v.count) && (v.count as number) > 0
 
 /** The saved session if it can still be trusted: right shape, known vehicle, and a load that passes the validator. */
 function check(raw: unknown): LoadingSession | null {
@@ -49,6 +79,8 @@ function check(raw: unknown): LoadingSession | null {
   const space = SPACE_PRESETS.find((p) => p.id === raw.spaceId)
   if (!space || !Array.isArray(lines) || !lines.every(isLine) || !Array.isArray(placements) || !placements.every(isPlacement)) return null
   if (!isTexts(unplaced) || !isTexts(order) || !isTexts(liftOver)) return null
+  const missing = raw.missing ?? [] // progress saved before missing boxes could be reported
+  if (!Array.isArray(missing) || !missing.every(isMissing)) return null
   if (typeof confirmed !== 'number' || !Number.isInteger(confirmed) || confirmed < 0 || confirmed > order.length) return null
 
   const byId = new Map(placements.map((p) => [p.id, p]))
@@ -56,7 +88,7 @@ function check(raw: unknown): LoadingSession | null {
   const items = lines.map((l) => l.item)
   const loaded = order.slice(0, confirmed).map((id) => byId.get(id)!)
   if (!validatePlan(placements, items, space).valid || !validatePlan(loaded, items, space).valid) return null
-  return { loadName, spaceId: space.id, lines, placements, unplaced, order, liftOver, confirmed }
+  return { loadName, spaceId: space.id, lines, placements, unplaced, order, liftOver, confirmed, missing }
 }
 
 /** Reads saved progress. `lost` is true when there was some but it could not be used. */
