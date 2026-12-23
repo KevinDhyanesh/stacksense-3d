@@ -5,7 +5,7 @@ import { applyEstimates, buildRows, finishReview, MAX_BOXES_PER_LINE, needsEstim
 import { loadStore, saveStore } from '@/bill/store'
 import type { User } from '@/auth/client'
 import { Button } from '@/components/ui/button'
-import { DEMO } from '@/demo'
+import { DEMO, NO_SIGN_IN } from '@/demo'
 import { SPACE_PRESETS, loadingSequence, pack, suggestSmallestSpace, validatePlan, type LoadLine, type Placement } from '@/engine'
 import { CATALOG, SAMPLE_LOAD } from '@/engine/sample'
 import { confirmBox, isDone, loadSession, nextBox, saveSession, SESSION_KEY, startSession, undoLast, type LoadingSession } from '@/loading/session'
@@ -17,7 +17,7 @@ import { LoadScene } from '@/ui/LoadScene'
 import { LoadingGuide } from '@/ui/LoadingGuide'
 import { StatsPanel } from '@/ui/StatsPanel'
 
-const SIGN_OUT = DEMO ? 'Exit demo' : 'Sign out'
+const SIGN_OUT = NO_SIGN_IN ? 'Exit demo' : 'Sign out'
 const SAMPLE_EXCEL = '/samples/dispatch-bill.xlsx'
 
 export default function App({ user, onSignOut }: { user: User; onSignOut: () => Promise<void> }) {

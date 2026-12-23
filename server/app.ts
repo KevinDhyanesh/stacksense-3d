@@ -10,8 +10,9 @@ const NO_KEY = 'Photo and PDF bills need an AI key. Add AI_API_KEY to the .env f
 const LOCAL = ['localhost', '127.0.0.1', '[::1]']
 const isLocal = (url: string) => URL.canParse(url) && LOCAL.includes(new URL(url).hostname)
 
-/** Builds the local API around the user accounts and an AI provider, or null when no key is set. */
-export function createApp(provider: AiProvider | null, auth: Auth) {
+/** Builds the local API. provider is null when no AI key is set; auth is null when nobody has to sign in. */
+export function createApp(provider: AiProvider | null, auth: Auth | null) {
+  const mayRead: Auth['requireUser'] = auth?.requireUser ?? (async (_req, _res, next) => next())
   const app = express()
 
   // Only pages opened on this computer may talk to the API. Without this, a web page anywhere could
@@ -26,10 +27,11 @@ export function createApp(provider: AiProvider | null, auth: Auth) {
     res.json({ ok: true, aiKeyConfigured: provider !== null })
   })
 
-  app.use('/api/auth', auth.router)
+  if (auth) app.use('/api/auth', auth.router)
+  else app.use('/api/auth', () => { throw new AiError('This copy runs without accounts.', 404) })
 
   // The file is sent as the raw request body, so nothing is ever written to disk.
-  app.post('/api/extract', auth.requireUser, express.raw({ type: BILL_TYPES, limit: '15mb' }), async (req, res) => {
+  app.post('/api/extract', mayRead, express.raw({ type: BILL_TYPES, limit: '15mb' }), async (req, res) => {
     if (!provider) throw new AiError(NO_KEY, 503)
     const type = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()
     if (!BILL_TYPES.includes(type)) throw new AiError('Use a JPG, PNG, WebP or HEIC photo, or a PDF.', 415)
@@ -37,7 +39,7 @@ export function createApp(provider: AiProvider | null, auth: Auth) {
     res.json({ lines: await provider.readBill(req.body, type) })
   })
 
-  app.post('/api/estimate', auth.requireUser, express.json({ limit: '100kb' }), async (req, res) => {
+  app.post('/api/estimate', mayRead, express.json({ limit: '100kb' }), async (req, res) => {
     if (!provider) throw new AiError(NO_KEY_ESTIMATE, 503)
     const descriptions: unknown = req.body?.descriptions
     const valid = Array.isArray(descriptions) && descriptions.length > 0 && descriptions.length <= MAX_DESCRIPTIONS && descriptions.every((d) => typeof d === 'string')

@@ -2,7 +2,7 @@ import { LogOut, UserPlus } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { addUser, listUsers, removeUser, type User } from '@/auth/client'
 import { Button } from '@/components/ui/button'
-import { DEMO } from '@/demo'
+import { NO_SIGN_IN } from '@/demo'
 import { Field } from './StartPage'
 
 /** Who is signed in. A manager can add the rest of the crew here. */
@@ -53,7 +53,7 @@ export function AccountMenu({ user, onSignOut }: { user: User; onSignOut: () => 
     <div className="ml-auto flex items-center gap-1 sm:gap-2">
       <span className="mr-1 max-w-40 truncate text-sm max-sm:hidden">{user.name}</span>
       {user.role === 'manager' && <Button variant="ghost" onClick={open} aria-label="Add crew"><UserPlus /> <span className="max-sm:hidden">Add crew</span></Button>}
-      <Button variant="ghost" onClick={onSignOut} aria-label={DEMO ? 'Exit demo' : 'Sign out'}><LogOut /> <span className="max-sm:hidden">{DEMO ? 'Exit demo' : 'Sign out'}</span></Button>
+      <Button variant="ghost" onClick={onSignOut} aria-label={NO_SIGN_IN ? 'Exit demo' : 'Sign out'}><LogOut /> <span className="max-sm:hidden">{NO_SIGN_IN ? 'Exit demo' : 'Sign out'}</span></Button>
 
       <dialog ref={dialog} onClose={() => { form.current?.reset(); setRemoving(null) }} aria-labelledby="crew-title" className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg bg-popover p-6 text-popover-foreground backdrop:bg-black/60">
         <h2 id="crew-title" className="heading text-xl">Add crew</h2>

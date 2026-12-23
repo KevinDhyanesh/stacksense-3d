@@ -15,6 +15,12 @@ const demo = async () => {
   return { ...(await import('./demo')), ...(await import('./bill/readFile')) }
 }
 
+test('the local app without sign-in is not the website demo, so it still reads photos', async () => {
+  vi.stubEnv('VITE_NO_SIGN_IN', '1')
+  const { DEMO, NO_SIGN_IN } = await import('./demo')
+  expect([DEMO, NO_SIGN_IN]).toEqual([false, true])
+})
+
 test('the demo is off unless the build asks for it', async () => {
   expect((await import('./demo')).DEMO).toBe(false)
 })

@@ -63,7 +63,7 @@ copy .env.example .env      # add your Gemini key here for photo and PDF bills (
 npm run dev
 ```
 
-Open <http://localhost:5173>. `npm run dev` starts two things side by side:
+Open <http://localhost:5173> and press **Try the demo**. No account is needed. `npm run dev` starts two things side by side:
 
 | Process | URL | What it is |
 |---|---|---|
@@ -74,6 +74,9 @@ Vite forwards every `/api/*` request to the local API, so the browser only ever 
 Check the API with <http://localhost:5173/api/health>.
 
 ## Signing in
+
+`npm run dev` opens the app without accounts. For a warehouse with a crew, start it with `npm run dev:signin` instead.
+Either way, the local server only answers pages opened on this computer.
 
 The first person to open the app creates the manager account. A manager can then add the rest of the crew
 with **Add crew**. Accounts are kept in `.stacksense-3d\users.json` in your Windows user folder, on this

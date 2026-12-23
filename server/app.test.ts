@@ -11,8 +11,8 @@ const signedIn: Auth = { router: express.Router(), requireUser: async (_req, _re
 let server: Server | undefined
 afterEach(() => { server?.close() })
 
-async function call(provider: AiProvider | null, path: string, init?: RequestInit) {
-  server = createApp(provider, signedIn).listen(0, '127.0.0.1')
+async function call(provider: AiProvider | null, path: string, init?: RequestInit, auth: Auth | null = signedIn) {
+  server = createApp(provider, auth).listen(0, '127.0.0.1')
   await new Promise((r) => server!.once('listening', r))
   const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, init)
   return { status: res.status, body: (await res.json()) as any } // eslint-disable-line
@@ -33,6 +33,15 @@ describe('local API', () => {
   })
   it('hands the photo to the provider', async () => {
     expect(await call(fake(), '/api/extract', photo)).toEqual({ status: 200, body: { lines: [{ description: 'image/jpeg 1000', quantity: 1 }] } })
+  })
+  it('without accounts, reads bills and has no account pages, but still answers only this computer', async () => {
+    expect((await call(fake(), '/api/extract', photo, null)).status).toBe(200)
+    server?.close()
+    expect((await call(fake(), '/api/estimate', json({ descriptions: ['Chair'] }), null)).status).toBe(200)
+    server?.close()
+    expect((await call(fake(), '/api/auth/users', undefined, null)).status).toBe(404)
+    server?.close()
+    expect((await call(fake(), '/api/extract', { ...photo, headers: { ...photo.headers, Origin: 'https://example.com' } }, null)).status).toBe(403)
   })
   it('explains a missing key', async () => {
     const r = await call(null, '/api/extract', photo)
