@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Fonts we may use here but not publish. Without them the headers use Zen Dots.
+src/fonts/private

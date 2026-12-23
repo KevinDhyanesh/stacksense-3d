@@ -174,7 +174,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
     <div className="flex h-dvh flex-col">
       <header className="flex items-center gap-3 bg-card px-4 py-2 md:px-5">
         <img src="/logo.svg" alt="" className="size-10 shrink-0" />
-        <h1 className="font-display text-base sm:text-lg">StackSense 3D</h1>
+        <h1 className="heading text-lg sm:text-xl">StackSense 3D</h1>
         <AccountMenu user={user} onSignOut={() => (unsaved ? setLeaving(true) : leave())} />
       </header>
       {leaving && (
@@ -201,7 +201,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
         <aside className="space-y-7 overflow-y-auto bg-card p-4 md:p-5">
           {progressLost && <p className="text-xs text-danger" role="alert">The saved loading progress was damaged and could not be opened. Please start loading again.</p>}
           <section>
-            <h2 className="mb-2 font-display text-sm">Bill</h2>
+            <h2 className="mb-2 heading text-base">Bill</h2>
             <input
               ref={fileInput}
               type="file"
@@ -227,7 +227,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
 
           <section>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="min-w-0 break-words font-display text-sm">Load{lines.length > 0 && ` (${loadName})`}</h2>
+              <h2 className="min-w-0 break-words heading text-base">Load{lines.length > 0 && <span className="font-sans text-sm text-muted-foreground"> {loadName}</span>}</h2>
               <Button size="sm" variant="outline" onClick={clearLoad} disabled={lines.length === 0 || reading !== null || bill !== null}><Trash2 /> Clear</Button>
             </div>
             {lines.length === 0 && (
@@ -265,7 +265,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
 
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="font-display text-sm">Space</h2>
+              <h2 className="heading text-base">Space</h2>
               <Button size="sm" variant="outline" onClick={() => suggest()} disabled={lines.length === 0}>Suggest smallest</Button>
             </div>
             {note && <p className="mb-2 text-xs text-info">{note}</p>}
@@ -286,7 +286,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
           </section>
 
           <section>
-            <h2 className="mb-2 font-display text-sm">Plan</h2>
+            <h2 className="mb-2 heading text-base">Plan</h2>
             <StatsPanel space={space} result={result} placed={plan.placements.length} total={totalBoxes} />
             {plan.unplaced.length > 0 && (
               <p className="mt-2 text-xs text-danger">Did not fit ({plan.unplaced.length}): {plan.unplaced.join(', ')}</p>

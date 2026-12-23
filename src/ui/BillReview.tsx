@@ -68,7 +68,7 @@ export function BillReview({ billName, rows, catalog, warning, notice, onChange,
   return (
     <section className="absolute inset-0 z-20 flex flex-col bg-background max-md:fixed max-md:z-40" aria-label="Check the bill">
       <div className="border-b px-6 py-4">
-        <h2 className="font-display text-lg">Check the bill</h2>
+        <h2 className="heading text-xl">Check the bill</h2>
         <p className="text-sm text-muted-foreground">
           {billName}: {rows.length} {rows.length === 1 ? 'line' : 'lines'}, {total} boxes.{' '}
           {open > 0 ? `${open} ${open === 1 ? 'needs' : 'need'} your check.` : 'Everything is ready.'}

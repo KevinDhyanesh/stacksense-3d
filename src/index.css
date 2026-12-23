@@ -64,7 +64,7 @@
   --color-success: var(--success);
   --color-info: var(--info);
   --font-sans: "Jura", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Zen Dots", "Jura", sans-serif;
+  --font-display: "Rostex", "Zen Dots", "Jura", sans-serif;
   --font-weight-normal: 500;
   --font-weight-medium: 600;
 }
@@ -85,6 +85,22 @@
     radial-gradient(120% 45% at 50% 108%, #7a1f7d99, transparent 70%),
     linear-gradient(#2c1263, #12082a 42%, #0e0720 60%, #21093b);
 }
+
+/* Headers run from purple to black. The size repeats the colours on every line of a wrapped header. */
+.heading, .title {
+  font-family: var(--font-display);
+  color: transparent;
+  background-clip: text;
+  background-size: 100% 1lh;
+}
+/* Small headers stop at purple, because black would vanish on the dark panel. */
+.heading { background-image: linear-gradient(#efe4ff 20%, #b57bff 58%, #8a45f5 88%); }
+/* Big titles go all the way to black, and a thin light edge keeps the letters clear. */
+.title {
+  background-image: linear-gradient(#c08bff 18%, #7c3aed 50%, #0a0414 84%);
+  -webkit-text-stroke: 0.022em #cdb0ff;
+}
+@media (forced-colors: active) { .heading, .title { color: CanvasText; background: none; } }
 
 /* Words that stand in the 3D view, with no box around them. */
 .scene-text {

@@ -56,7 +56,7 @@ export function AccountMenu({ user, onSignOut }: { user: User; onSignOut: () => 
       <Button variant="ghost" onClick={onSignOut} aria-label={DEMO ? 'Exit demo' : 'Sign out'}><LogOut /> <span className="max-sm:hidden">{DEMO ? 'Exit demo' : 'Sign out'}</span></Button>
 
       <dialog ref={dialog} onClose={() => { form.current?.reset(); setRemoving(null) }} aria-labelledby="crew-title" className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg bg-popover p-6 text-popover-foreground backdrop:bg-black/60">
-        <h2 id="crew-title" className="font-display text-xl">Add crew</h2>
+        <h2 id="crew-title" className="heading text-xl">Add crew</h2>
         <form ref={form} onSubmit={(e) => void add(e)} className="mt-5 space-y-4">
           <Field label="Name" name="name" autoComplete="off" maxLength={60} />
           <Field label="Username" name="username" autoComplete="off" autoCapitalize="none" spellCheck={false} />

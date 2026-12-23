@@ -13,12 +13,14 @@ export function StartPage({ needsSetup, problem, onSignedIn }: { needsSetup: boo
     <div className="world relative h-dvh overflow-hidden">
       {/* fixed size: the 3D view must not resize when a phone keyboard opens */}
       <div className="absolute inset-0"><StartScene view={view} /></div>
+      {/* on a phone the form sits over the truck, so the truck fades back */}
+      {view === 'signin' && <div className="absolute inset-0 bg-background/75 md:hidden" />}
       <div className="pointer-events-none relative flex h-full flex-col overflow-y-auto px-6 py-8 sm:px-12 lg:px-20">
         <main className="pointer-events-auto mt-auto w-full max-w-[26rem] md:my-auto">
           {view === 'start' ? (
             <div key="start" className="enter">
               <img src="/logo.svg" alt="" className="mb-6 size-16 max-md:mb-4 max-md:size-12" />
-              <h1 className="font-display whitespace-nowrap text-3xl leading-tight sm:text-5xl">StackSense 3D</h1>
+              <h1 className="title w-max whitespace-nowrap text-[1.7rem] leading-tight sm:text-[2.75rem]">StackSense 3D</h1>
               <p className="mt-4 text-lg leading-relaxed text-foreground/90">From dispatch bill to loaded truck. See where every box goes before you lift it.</p>
               <Button size="xl" className="mt-8 w-full sm:w-auto" autoFocus={cameBack} onClick={() => (DEMO ? onSignedIn(DEMO_VISITOR) : setView('signin'))}>{DEMO ? 'Try the demo' : 'Sign in'}</Button>
               {DEMO && <p className="mt-4 text-sm leading-relaxed text-foreground/85">This is a demo. Your bills stay in this browser. Reading your own photos and crew accounts are in the full app only.</p>}
@@ -67,7 +69,7 @@ function SignIn({ needsSetup, problem, onSignedIn, onBack }: { needsSetup: boole
     <form onSubmit={(e) => void submit(e)} className="enter space-y-5" aria-labelledby="signin-title">
       <button type="button" onClick={onBack} className="-ml-1 inline-flex min-h-11 items-center gap-2 text-sm text-foreground/80 hover:text-foreground"><ArrowLeft className="size-4" /> Back</button>
       <div>
-        <h1 id="signin-title" className="font-display text-2xl sm:text-3xl">{first ? 'Create the manager account' : 'Warehouse sign in'}</h1>
+        <h1 id="signin-title" className="title text-xl sm:text-3xl">{first ? 'Create the manager account' : 'Warehouse sign in'}</h1>
         <p className="mt-3 text-foreground/85">
           {first ? 'You are the first person here. You can add your crew after this. Accounts stay on this computer.' : 'Use the username your manager gave you.'}
         </p>

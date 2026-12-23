@@ -22,7 +22,7 @@ export function DemoBills({ disabled, onPick }: { disabled: boolean; onPick: (ur
       <dialog ref={dialog} aria-labelledby="demo-bills-title" className="m-auto max-h-[90dvh] w-[min(60rem,calc(100vw-2rem))] overflow-y-auto rounded-lg bg-popover p-5 text-popover-foreground backdrop:bg-black/70 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="demo-bills-title" className="font-display text-xl">Demo bills</h2>
+            <h2 id="demo-bills-title" className="heading text-xl">Demo bills</h2>
             <p className="mt-2 text-sm text-muted-foreground">Made-up bills to play with. Choose one and the app reads the picture.</p>
           </div>
           <Button variant="ghost" onClick={() => dialog.current?.close()}>Close</Button>
