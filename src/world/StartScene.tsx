@@ -11,9 +11,9 @@ import { buildModel } from './models'
 import { follow, useReducedMotion } from './motion'
 
 const SPACE = getPreset('tata-ace')
-const DRAW_S = 2.4
-const BOXES_AT = 2.1
-const BOX_GAP = 0.09
+const DRAW_S = 1.3
+const BOXES_AT = 0.9
+const BOX_GAP = 0.035
 
 /** A real plan of the sample bill, made once by the same engine the app uses. */
 const PLAN = (() => {
@@ -37,7 +37,7 @@ export function StartScene({ view }: { view: keyof typeof VIEWS }) {
       <BlueprintLights span={2.6} />
       <Blueprint ground={-model.ground} ceiling={3.3} fade={24} keep={[-L / 2 - model.front, L / 2, W / 2]} spread={2.4} />
       <group position={[-L / 2, 0, -W / 2]}>
-        <ModelView model={model} seconds={DRAW_S} delay={0.4} />
+        <ModelView model={model} seconds={DRAW_S} delay={0.1} />
         <Boxes space={SPACE} placements={PLAN.placements} items={PLAN.items} order={PLAN.order} visibleCount={PLAN.order.length} highlightId={null} delay={BOXES_AT} gap={BOX_GAP} />
       </group>
       <Drift view={view} />

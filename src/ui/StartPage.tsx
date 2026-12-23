@@ -1,9 +1,11 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useId, useState, type FormEvent } from 'react'
 import { makeFirstAccount, signIn, whoAmI, type User } from '@/auth/client'
 import { Button } from '@/components/ui/button'
 import { DEMO, DEMO_VISITOR, NO_SIGN_IN } from '@/demo'
-import { StartScene } from '@/world/StartScene'
+
+// The 3D code is most of the download, so the words and the button come first and the truck joins them.
+const StartScene = lazy(() => import('@/world/StartScene').then((m) => ({ default: m.StartScene })))
 
 /** The way in: the blueprint builds itself, then the crew signs in. */
 export function StartPage({ needsSetup, problem, onSignedIn }: { needsSetup: boolean; problem: string | null; onSignedIn: (user: User) => void }) {
@@ -12,7 +14,7 @@ export function StartPage({ needsSetup, problem, onSignedIn }: { needsSetup: boo
   return (
     <div className="world relative h-dvh overflow-hidden">
       {/* fixed size: the 3D view must not resize when a phone keyboard opens */}
-      <div className="absolute inset-0"><StartScene view={view} /></div>
+      <div className="absolute inset-0"><Suspense fallback={null}><StartScene view={view} /></Suspense></div>
       {/* on a phone the form sits over the truck, so the truck fades back */}
       {view === 'signin' && <div className="absolute inset-0 bg-background/75 md:hidden" />}
       <div className="pointer-events-none relative flex h-full flex-col overflow-y-auto px-6 py-8 sm:px-12 lg:px-20">

@@ -5,9 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>StackSense 3D</title>
+    <!-- Shown at once, while the app itself is still on its way. React replaces it. -->
+    <style>
+      body { margin: 0; background: #0e0720; }
+      .opening { height: 100dvh; display: grid; place-items: center; background: linear-gradient(#2c1263, #12082a 42%, #0e0720 60%, #21093b); }
+      .opening img { width: 72px; height: 72px; animation: opening 1.2s ease-in-out infinite alternate; }
+      @keyframes opening { from { opacity: 0.45; } }
+      @media (prefers-reduced-motion: reduce) { .opening img { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="opening"><img src="/logo.svg" alt="Opening StackSense 3D" /></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
