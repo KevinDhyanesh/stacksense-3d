@@ -102,6 +102,15 @@
 }
 @media (forced-colors: active) { .heading, .title { color: CanvasText; background: none; } }
 
+/* The menu and the top bar: purple glass over the moving 3D view, with a light edge and a sheen like a mirror. */
+.glass {
+  background:
+    linear-gradient(115deg, #ffffff1f, #ffffff05 22%, #ffffff00 45%, #ffffff0d 62%, #ffffff00 78%),
+    linear-gradient(#2f156fa6, #1a0c3d99 60%, #33115ca6);
+  backdrop-filter: blur(4px) saturate(1.7) brightness(0.8);
+}
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--card); backdrop-filter: none; } }
+
 /* Words that stand in the 3D view, with no box around them. */
 .scene-text {
   color: #fff;
@@ -113,4 +122,74 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Scroll bars: a thin violet light with no track and no arrow buttons. */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 99px;
+  background: linear-gradient(#a56bff, #7c3aed 55%, #b03fc4) padding-box;
+}
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { border-width: 3px; background: linear-gradient(#4fe3f5, #a56bff 45%, #d65ce6) padding-box; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #7c3aed transparent; }
+}
+
+/* Number boxes. The browser's own grey arrows are replaced by ours. */
+.number-input input { appearance: textfield; }
+.number-input input::-webkit-inner-spin-button, .number-input input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.number-input:focus-within { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 12px #4fe3f540; }
+.steps { opacity: 0; transition: opacity 0.15s; }
+.number-input:hover .steps, .number-input:focus-within .steps { opacity: 1; }
+@media (hover: none) { .steps { display: none; } }
+
+/* One turning digit: the old one leaves and the new one follows it, as in the date window of a watch. */
+.digit { position: relative; display: inline-grid; height: 100%; align-items: center; justify-items: center; }
+.digit > span { grid-area: 1 / 1; min-width: 0; }
+.digit .old { animation: digit-out 0.32s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+.digit .new { animation: digit-in 0.32s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+.digit-up { --from: 1.7em; }
+.digit-down { --from: -1.7em; }
+@keyframes digit-in { from { transform: translateY(var(--from)) scaleY(0.6); opacity: 0.2; } }
+@keyframes digit-out { to { transform: translateY(calc(var(--from) * -1)) scaleY(0.6); opacity: 0; } }
+
+/* Buttons are small pieces of the blueprint: its grid lights up under the cursor. */
+@layer components {
+  .lit { position: relative; isolation: isolate; }
+  .lit::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background:
+      radial-gradient(5rem circle at var(--x, 50%) var(--y, 50%), #4fe3f559, transparent),
+      linear-gradient(#ffffff38 1px, transparent 1px) 0 -1px / 14px 14px,
+      linear-gradient(90deg, #ffffff38 1px, transparent 1px) -1px 0 / 14px 14px;
+    mask-image: radial-gradient(8rem circle at var(--x, 50%) var(--y, 50%), #000 10%, transparent);
+  }
+  .lit:focus-visible::before { opacity: 1; }
+  @media (hover: hover) {
+    .lit:hover::before { opacity: 1; }
+    .lit-strong:hover { box-shadow: 0 0 0 1px #c79bff, 0 0 22px #a56bff8c; }
+  }
+}
+.letter { position: relative; display: inline-block; overflow: clip; overflow-clip-margin: 1px; }
+.letter > span { display: inline-block; }
+.letter > span, .letter::after { transition: transform 0.38s cubic-bezier(0.3, 0.7, 0.2, 1) calc(var(--n) * 14ms); }
+.letter::after { content: attr(data-letter); position: absolute; inset: 0; transform: translateY(110%); }
+.lit:focus-visible .letter > span { transform: translateY(-110%); }
+.lit:focus-visible .letter::after { transform: none; }
+@media (hover: hover) {
+  .lit:hover .letter > span { transform: translateY(-110%); }
+  .lit:hover .letter::after { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter > span, .letter::after { transition: none; transform: none !important; }
+  .letter::after { display: none; }
 }

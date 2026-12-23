@@ -1,6 +1,7 @@
 import { Check, Pencil, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
+import { NumberInput } from './NumberInput'
 import {
   chooseProduct, confirmRow, editDraft, editSavedItem, MAX_BOXES_PER_LINE, MAX_TOTAL_BOXES, rowProblem, setBoxes, startNewProduct, totalBoxes,
   type ReviewRow,
@@ -66,7 +67,7 @@ export function BillReview({ billName, rows, catalog, warning, notice, onChange,
   }
 
   return (
-    <section className="absolute inset-0 z-20 flex flex-col bg-background max-md:fixed max-md:z-40" aria-label="Check the bill">
+    <section className="pointer-events-auto absolute inset-0 z-20 flex flex-col bg-background max-md:fixed max-md:z-40" aria-label="Check the bill">
       <div className="border-b px-6 py-4">
         <h2 className="heading text-xl">Check the bill</h2>
         <p className="text-sm text-muted-foreground">
@@ -116,13 +117,11 @@ export function BillReview({ billName, rows, catalog, warning, notice, onChange,
                         {SIZES.map(([key, label, unit]) => (
                           <label key={key} className="text-muted-foreground">
                             {label} ({unit})
-                            <input
-                              type="number"
-                              min={0}
+                            <NumberInput
                               step="any"
                               value={draft[key] ?? ''}
-                              onChange={(e) => update(row.id, (r) => editDraft(r, { [key]: e.target.value === '' ? undefined : Number(e.target.value) }))}
-                              className="block w-20 rounded border border-input bg-background px-1 py-0.5 text-right text-foreground"
+                              onValue={(text) => update(row.id, (r) => editDraft(r, { [key]: text === '' ? undefined : Number(text) }))}
+                              className="h-7 w-20 text-foreground"
                               aria-label={`${label} of ${row.line.description} in ${unit}`}
                             />
                           </label>
@@ -135,13 +134,11 @@ export function BillReview({ billName, rows, catalog, warning, notice, onChange,
                     )}
                   </td>
                   <td className="py-2 pr-4">
-                    <input
-                      type="number"
+                    <NumberInput
                       min={1}
                       max={MAX_BOXES_PER_LINE}
                       value={row.boxes || ''}
-                      onChange={(e) => update(row.id, (r) => setBoxes(r, Number(e.target.value)))}
-                      className="w-16 rounded border border-input bg-background px-1 py-0.5 text-right"
+                      onValue={(text) => update(row.id, (r) => setBoxes(r, Number(text)))}
                       aria-label={`Boxes of ${row.line.description}`}
                     />
                   </td>

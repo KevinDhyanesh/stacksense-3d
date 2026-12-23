@@ -1,7 +1,7 @@
 import { Edges, Html, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Vector3, type EventDispatcher } from 'three'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Vector3, type EventDispatcher, type PerspectiveCamera } from 'three'
 import { orientedDims, type ItemType, type Placement, type SpacePreset } from '@/engine'
 import { Blueprint, BlueprintLights } from '@/world/Blueprint'
 import { Boxes } from '@/world/Boxes'
@@ -9,6 +9,7 @@ import { ModelView } from '@/world/ModelView'
 import { buildModel, type SpaceModel } from '@/world/models'
 import { easeInOut, useReducedMotion } from '@/world/motion'
 import { S, toScene } from './scene'
+import type { Covered } from './useCovered'
 
 export interface LoadSceneProps {
   space: SpacePreset
@@ -24,6 +25,8 @@ export interface LoadSceneProps {
   /** The box to load now. Without it, the latest box of a part-load is lit. */
   highlightId?: string | null
   centreOfGravity: { x: number; y: number; z: number } | null
+  /** How much of each side of the view lies under the menu and the top bar, in pixels. */
+  covered: Covered
 }
 
 const LABEL = 'scene-text pointer-events-none select-none whitespace-nowrap text-xs'
@@ -34,7 +37,7 @@ const LABEL = 'scene-text pointer-events-none select-none whitespace-nowrap text
  * The front wall (cab) is at engine x = 0, on the left of the default camera view.
  */
 export function LoadScene(props: LoadSceneProps) {
-  const { space, placements, catalog, order, visibleCount, loadOnTop, showNumbers, highlightId, centreOfGravity } = props
+  const { space, placements, catalog, order, visibleCount, loadOnTop, showNumbers, highlightId, centreOfGravity, covered } = props
   const items = useMemo(() => new Map(catalog.map((i) => [i.sku, i])), [catalog])
   const model = useMemo(() => buildModel(space), [space])
   // drei <Html> loses its content if it mounts before the canvas has connected its events
@@ -111,7 +114,7 @@ export function LoadScene(props: LoadSceneProps) {
         )}
       </group>
       <OrbitControls makeDefault enableDamping dampingFactor={0.12} maxPolarAngle={Math.PI * 0.495} minDistance={span * 0.4} />
-      <CameraMove id={space.id} L={L} W={W} H={H} model={model} />
+      <CameraMove id={space.id} L={L} W={W} H={H} model={model} covered={covered} />
     </Canvas>
   )
 }
@@ -123,15 +126,25 @@ const MOVE_S = 1.1
 const ZOOM_OUT = 1.3
 
 /** Moves the camera to a view of the whole space when another one is chosen. The person can take over at any time. */
-function CameraMove({ id, L, W, H, model }: { id: string; L: number; W: number; H: number; model: SpaceModel }) {
+function CameraMove({ id, L, W, H, model, covered }: { id: string; L: number; W: number; H: number; model: SpaceModel; covered: Covered }) {
   const still = useReducedMotion()
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls) as Controls | null
-  const wide = useThree((s) => s.size.width / Math.max(1, s.size.height))
+  const size = useThree((s) => s.size)
+  const { left, right, top, bottom } = covered
+  const openHeight = Math.max(1, size.height - top - bottom)
+  /** How much further back the camera stands, so the space fits the open part of the view. */
+  const back = (size.height / openHeight) * Math.max(1, 1.35 / (Math.max(1, size.width - left - right) / openHeight))
+  // The middle of the picture goes to the middle of the open part, not of the window.
+  useLayoutEffect(() => {
+    const lens = camera as PerspectiveCamera
+    lens.setViewOffset(size.width, size.height, (right - left) / 2, (bottom - top) / 2, size.width, size.height)
+    return () => lens.clearViewOffset()
+  }, [camera, size, left, right, top, bottom])
   const move = useRef<{ from: Vector3; aim: Vector3; t: number } | null>(null)
   // Only read when a move starts: resizing the window must not take the view away from the person.
-  const shape = useRef(wide)
-  useEffect(() => { shape.current = wide }, [wide])
+  const shape = useRef(back)
+  useEffect(() => { shape.current = back }, [back])
 
   const goal = useMemo(() => {
     const long = L + model.front + model.behind
@@ -150,9 +163,9 @@ function CameraMove({ id, L, W, H, model }: { id: string; L: number; W: number; 
     const m = move.current
     const controls = state.controls as Controls | null
     if (!controls) return
-    const wholeView = (ratio: number) => Math.max(goal.long, H * 2.05, W * 1.6) * 1.28 * 1.05 * Math.max(1, 1.35 / ratio)
+    const wholeView = (back: number) => Math.max(goal.long, H * 2.05, W * 1.6) * 1.28 * 1.05 * back
     // No limit during a move, or coming from a bigger space would start with a jump.
-    controls.maxDistance = m ? Infinity : wholeView(wide) * ZOOM_OUT
+    controls.maxDistance = m ? Infinity : wholeView(back) * ZOOM_OUT
     if (!m) return
     m.t = still ? 1 : Math.min(1, m.t + delta / MOVE_S)
     const to = new Vector3(0.52, 0.5, 1).normalize().multiplyScalar(wholeView(shape.current)).add(goal.target)

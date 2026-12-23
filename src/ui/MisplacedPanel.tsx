@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { NumberInput } from './NumberInput'
 import { changedPlaces, orientedDims, replanMisplaced, replanMisplacedFull, skuOf, uniqueOrientations, whereItStands, type Orientation, type Placement, type SpacePreset } from '@/engine'
 import { applyMisplaced, partLoad, type LoadingSession } from '@/loading/session'
 import { PlanChanges } from './PlanChanges'
@@ -45,7 +46,7 @@ export function MisplacedPanel({ id, session, space, onPreview, onAccept, onCanc
       <h3 className="font-semibold">Where is it now?</h3>
       <label className="flex items-center justify-between gap-2">
         From the {FRONT[space.kind]} (cm)
-        <input type="number" inputMode="numeric" min={0} value={front} onChange={(e) => setFront(e.target.value)} className={`w-20 text-right ${field}`} />
+        <NumberInput inputMode="numeric" value={front} onValue={setFront} className="h-10 w-20 rounded-md" />
       </label>
       <div className="flex items-center justify-between gap-2">
         <label>
@@ -56,7 +57,7 @@ export function MisplacedPanel({ id, session, space, onPreview, onAccept, onCanc
           </select>{' '}
           {space.kind === 'pallet' ? 'edge' : 'wall'} (cm)
         </label>
-        <input aria-label="Distance from that side in cm" type="number" inputMode="numeric" min={0} value={side} onChange={(e) => setSide(e.target.value)} className={`w-20 text-right ${field}`} />
+        <NumberInput aria-label="Distance from that side in cm" inputMode="numeric" value={side} onValue={setSide} className="h-10 w-20 rounded-md" />
       </div>
       <label className="flex items-center justify-between gap-2">
         It stands on

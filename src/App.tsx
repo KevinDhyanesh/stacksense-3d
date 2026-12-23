@@ -15,7 +15,9 @@ import { DemoBills } from '@/ui/DemoBills'
 import { COLOURS, HEAVY_KG } from '@/ui/colours'
 import { LoadScene } from '@/ui/LoadScene'
 import { LoadingGuide } from '@/ui/LoadingGuide'
+import { NumberInput } from '@/ui/NumberInput'
 import { StatsPanel } from '@/ui/StatsPanel'
+import { useCovered } from '@/ui/useCovered'
 
 const SIGN_OUT = NO_SIGN_IN ? 'Exit demo' : 'Sign out'
 const SAMPLE_EXCEL = '/samples/dispatch-bill.xlsx'
@@ -170,22 +172,40 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
     }
   }
 
+  const { root, open, covered } = useCovered()
+
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="flex items-center gap-3 bg-card px-4 py-2 md:px-5">
+    <div ref={root} className="world relative flex h-dvh flex-col">
+      {/* The 3D view fills the window, so the glass menu and top bar have something to show. */}
+      {/* isolate: the 3D labels set a huge z-index and would show through the menu and the bill table. */}
+      <div className="absolute inset-0 isolate">
+        <LoadScene
+          space={space}
+          placements={shown}
+          catalog={items}
+          order={order}
+          visibleCount={session ? Math.min(session.confirmed + 1, order.length) : visible}
+          highlightId={session ? current : undefined}
+          loadOnTop={result.stats.loadOnTop}
+          showNumbers={showNumbers}
+          centreOfGravity={session && !isDone(session) ? null : result.stats.centreOfGravity}
+          covered={covered}
+        />
+      </div>
+      <header className="glass relative flex items-center gap-3 border-b border-[#c79bff40] px-4 py-2 md:px-5">
         <img src="/logo.svg" alt="" className="size-10 shrink-0" />
         <h1 className="heading text-lg sm:text-xl">StackSense 3D</h1>
         <AccountMenu user={user} onSignOut={() => (unsaved ? setLeaving(true) : leave())} />
       </header>
       {leaving && (
-        <div role="group" aria-label={SIGN_OUT} className="flex flex-wrap items-center justify-end gap-3 bg-card px-5 pb-3 text-sm">
+        <div role="group" aria-label={SIGN_OUT} className="flex flex-wrap items-center justify-end gap-3 glass relative px-5 py-3 text-sm">
           <p>{session ? `${SIGN_OUT}? This browser is not saving, so the app will forget which boxes are in.` : `${SIGN_OUT}? The bill and load on this screen will be lost.`}</p>
           <Button variant="outline" autoFocus onClick={() => setLeaving(false)}>Stay</Button>
           <Button variant="destructive" onClick={leave}>{SIGN_OUT}</Button>
         </div>
       )}
-      {signOutError && <p className="bg-card px-5 pb-2 text-sm text-danger" role="alert">{signOutError}</p>}
-      <main className={`grid min-h-0 flex-1 ${session ? 'grid-rows-[30dvh_minmax(0,1fr)]' : 'grid-rows-[42dvh_minmax(0,1fr)]'} md:grid-cols-[380px_minmax(0,1fr)] md:grid-rows-1`}>
+      {signOutError && <p className="glass relative px-5 py-2 text-sm text-danger" role="alert">{signOutError}</p>}
+      <main className={`pointer-events-none relative grid min-h-0 flex-1 ${session ? 'grid-rows-[30dvh_minmax(0,1fr)]' : 'grid-rows-[42dvh_minmax(0,1fr)]'} md:grid-cols-[380px_minmax(0,1fr)] md:grid-rows-1`}>
         {session ? (
           <LoadingGuide
             session={session}
@@ -198,7 +218,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
             onEnd={() => updateSession(null)}
           />
         ) : (
-        <aside className="space-y-7 overflow-y-auto bg-card p-4 md:p-5">
+        <aside className="space-y-7 overflow-y-auto glass pointer-events-auto border-[#c79bff40] p-4 max-md:border-t md:border-r md:p-5">
           {progressLost && <p className="text-xs text-danger" role="alert">The saved loading progress was damaged and could not be opened. Please start loading again.</p>}
           <section>
             <h2 className="mb-2 heading text-base">Bill</h2>
@@ -247,13 +267,10 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
                       {l.item.estimated && <span className="ml-1 text-warning">estimated size</span>}
                     </td>
                     <td className="w-16">
-                      <input
-                        type="number"
-                        min={0}
+                      <NumberInput
                         max={MAX_BOXES_PER_LINE}
                         value={l.quantity}
-                        onChange={(e) => setQty(l.item.sku, Number(e.target.value))}
-                        className="h-8 w-16 rounded border border-input bg-background px-1.5 text-right"
+                        onValue={(text) => setQty(l.item.sku, Number(text))}
                         aria-label={`Quantity of ${l.item.name}`}
                       />
                     </td>
@@ -310,7 +327,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
         </aside>
         )}
 
-        <div className="world relative min-h-0 max-md:row-start-1">
+        <div ref={open} className="relative min-h-0 max-md:row-start-1">
           {bill && !session && (
             <BillReview
               billName={bill.name}
@@ -324,20 +341,6 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
               onCancel={() => setBill(null)}
             />
           )}
-          {/* isolate: the 3D labels set a huge z-index and would show through the bill table. */}
-          <div className="absolute inset-0 isolate">
-            <LoadScene
-              space={space}
-              placements={shown}
-              catalog={items}
-              order={order}
-              visibleCount={session ? Math.min(session.confirmed + 1, order.length) : visible}
-              highlightId={session ? current : undefined}
-              loadOnTop={result.stats.loadOnTop}
-              showNumbers={showNumbers}
-              centreOfGravity={session && !isDone(session) ? null : result.stats.centreOfGravity}
-            />
-          </div>
           <div className="scene-text pointer-events-none absolute inset-x-4 top-3 text-xs">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <Key colour={COLOURS.heavy}>heavy, {HEAVY_KG} kg or more</Key>
@@ -347,7 +350,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
             </div>
             <p className="mt-1 opacity-80 max-md:hidden">Drag to turn, scroll to zoom, point at a box for details.</p>
           </div>
-          <div className="scene-text absolute inset-x-4 bottom-2 flex min-h-11 items-center gap-4 text-sm">
+          <div className="scene-text pointer-events-auto absolute inset-x-4 bottom-2 flex min-h-11 items-center gap-4 text-sm">
             {session ? (
               <span className="flex-1"><span className="max-md:hidden">Only the boxes already loaded and the one to load now are shown.</span></span>
             ) : (<>

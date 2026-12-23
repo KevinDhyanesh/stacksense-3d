@@ -62,7 +62,7 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
   }
 
   return (
-    <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto bg-card p-4 md:p-5" aria-label="Loading guide">
+    <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto glass pointer-events-auto border-[#c79bff40] p-4 max-md:border-t md:border-r md:p-5" aria-label="Loading guide">
       <div>
         <h2 className="break-words text-sm font-semibold">Loading {space.name} ({session.loadName})</h2>
         <div className="mt-2 h-2 rounded bg-muted" role="progressbar" aria-label="Boxes loaded" aria-valuemin={0} aria-valuemax={total} aria-valuenow={session.confirmed}>
