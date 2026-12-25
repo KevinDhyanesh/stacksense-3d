@@ -5,6 +5,7 @@ import { Vector3, type EventDispatcher, type PerspectiveCamera } from 'three'
 import type { ItemType, Placement, SpacePreset } from '@/engine'
 import { Blueprint, BlueprintLights } from '@/world/Blueprint'
 import { Boxes } from '@/world/Boxes'
+import { ContextGuard } from '@/world/ContextGuard'
 import { ModelView } from '@/world/ModelView'
 import { buildModel, type SpaceModel } from '@/world/models'
 import { easeInOut, useReducedMotion } from '@/world/motion'
@@ -54,6 +55,7 @@ export function LoadScene(props: LoadSceneProps) {
 
   return (
     <Canvas dpr={[1, 1.75]} camera={{ fov: 42, near: 0.05, far: 200, position: [L, span, span * 2] }} onCreated={() => setReady(true)}>
+      <ContextGuard />
       <BlueprintLights span={span} />
       <Blueprint ground={-model.ground} ceiling={span * 1.6 + 2.5} fade={Math.max(16, span * 3.2)} keep={[-L / 2 - model.front, L / 2, W / 2]} />
       <group position={[-L / 2, 0, -W / 2]}>

@@ -246,8 +246,9 @@ fails the validator on some loads, as it should.
 - **Centre of gravity** is the white dot (with a ring on the floor below it). The panel shows how far
   it is from the middle, against the preset's limits.
 - The cab is at the front. The door or tailgate is the far end.
-- **No 3D in the browser?** Some office laptops have WebGL switched off. The app then draws the
+- **No 3D in the browser?** WebGL is the normal view. Where it is switched off or stops working, the app draws the
   same vehicle and boxes in plain code, without the motion. You can still turn it, zoom and point at a box.
+  If WebGL stops while the app is open, the normal view comes back once WebGL does.
 
 ## Guided loading
 

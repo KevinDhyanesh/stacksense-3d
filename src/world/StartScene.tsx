@@ -5,6 +5,7 @@ import { S } from '@/ui/scene'
 import { SceneBoundary } from '@/ui/SceneBoundary'
 import { Blueprint, BlueprintLights } from './Blueprint'
 import { Boxes } from './Boxes'
+import { ContextGuard } from './ContextGuard'
 import { ModelView } from './ModelView'
 import { buildModel } from './models'
 import { follow, useReducedMotion } from './motion'
@@ -25,6 +26,7 @@ function LiveScene({ view }: { view: keyof typeof VIEWS }) {
   const W = SPACE.width * S
   return (
     <Canvas dpr={[1, 1.75]} camera={{ fov: 38, near: 0.05, far: 120, position: [6.5, 3.2, 8] }} aria-hidden>
+      <ContextGuard />
       <BlueprintLights span={2.6} />
       <Blueprint ground={-model.ground} ceiling={3.3} fade={24} keep={[-L / 2 - model.front, L / 2, W / 2]} spread={2.4} />
       <group position={[-L / 2, 0, -W / 2]}>

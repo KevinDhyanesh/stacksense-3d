@@ -195,7 +195,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
       {/* The 3D view fills the window, so the glass menu and top bar have something to show. */}
       {/* isolate: the 3D labels set a huge z-index and would show through the menu and the bill table. */}
       <div className="absolute inset-0 isolate">
-        <SceneBoundary fallback={<SoftLoadScene {...scene} />} onFail={() => setSoft(true)}><LoadScene {...scene} /></SceneBoundary>
+        <SceneBoundary fallback={<SoftLoadScene {...scene} />} onChange={setSoft}><LoadScene {...scene} /></SceneBoundary>
       </div>
       <header className="glass relative flex items-center gap-3 border-b border-[#c79bff40] px-4 py-2 md:px-5">
         <img src="/logo.svg" alt="" className="size-10 shrink-0" />
@@ -353,7 +353,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
               <Key colour={COLOURS.normal}>other</Key>
               {current ? <Key colour={COLOURS.highlight}>load this now</Key> : <Key colour="#fff" round>centre of gravity</Key>}
             </div>
-            <p className="mt-1 opacity-80 max-md:hidden">Drag to turn, scroll to zoom, point at a box for details.{soft && ' This browser has 3D graphics turned off, so the picture is simpler.'}</p>
+            <p className="mt-1 opacity-80 max-md:hidden">Drag to turn, scroll to zoom, point at a box for details.{soft && ' This browser cannot use 3D graphics now, so the picture is simpler.'}</p>
           </div>
           <div className="scene-text pointer-events-auto absolute inset-x-4 bottom-2 flex min-h-11 items-center gap-4 text-sm">
             {session ? (
