@@ -13,9 +13,11 @@ import { AccountMenu } from '@/ui/AccountMenu'
 import { BillReview } from '@/ui/BillReview'
 import { DemoBills } from '@/ui/DemoBills'
 import { COLOURS, HEAVY_KG } from '@/ui/colours'
-import { LoadScene } from '@/ui/LoadScene'
+import { FlatScene } from '@/ui/FlatScene'
+import { LoadScene, type LoadSceneProps } from '@/ui/LoadScene'
 import { LoadingGuide } from '@/ui/LoadingGuide'
 import { NumberInput } from '@/ui/NumberInput'
+import { SceneBoundary } from '@/ui/SceneBoundary'
 import { StatsPanel } from '@/ui/StatsPanel'
 import { useCovered } from '@/ui/useCovered'
 
@@ -173,24 +175,27 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
   }
 
   const { root, open, covered } = useCovered()
+  /** True when the browser cannot show 3D and the flat drawing took over. */
+  const [flat, setFlat] = useState(false)
+  const scene: LoadSceneProps = {
+    space,
+    placements: shown,
+    catalog: items,
+    order,
+    visibleCount: session ? Math.min(session.confirmed + 1, order.length) : visible,
+    highlightId: session ? current : undefined,
+    loadOnTop: result.stats.loadOnTop,
+    showNumbers,
+    centreOfGravity: session && !isDone(session) ? null : result.stats.centreOfGravity,
+    covered,
+  }
 
   return (
     <div ref={root} className="world relative flex h-dvh flex-col">
       {/* The 3D view fills the window, so the glass menu and top bar have something to show. */}
       {/* isolate: the 3D labels set a huge z-index and would show through the menu and the bill table. */}
       <div className="absolute inset-0 isolate">
-        <LoadScene
-          space={space}
-          placements={shown}
-          catalog={items}
-          order={order}
-          visibleCount={session ? Math.min(session.confirmed + 1, order.length) : visible}
-          highlightId={session ? current : undefined}
-          loadOnTop={result.stats.loadOnTop}
-          showNumbers={showNumbers}
-          centreOfGravity={session && !isDone(session) ? null : result.stats.centreOfGravity}
-          covered={covered}
-        />
+        <SceneBoundary fallback={<FlatScene {...scene} />} onFail={() => setFlat(true)}><LoadScene {...scene} /></SceneBoundary>
       </div>
       <header className="glass relative flex items-center gap-3 border-b border-[#c79bff40] px-4 py-2 md:px-5">
         <img src="/logo.svg" alt="" className="size-10 shrink-0" />
@@ -348,7 +353,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
               <Key colour={COLOURS.normal}>other</Key>
               {current ? <Key colour={COLOURS.highlight}>load this now</Key> : <Key colour="#fff" round>centre of gravity</Key>}
             </div>
-            <p className="mt-1 opacity-80 max-md:hidden">Drag to turn, scroll to zoom, point at a box for details.</p>
+            <p className="mt-1 opacity-80 max-md:hidden">{flat ? 'Point' : 'Drag to turn, scroll to zoom, point'} at a box for details.</p>
           </div>
           <div className="scene-text pointer-events-auto absolute inset-x-4 bottom-2 flex min-h-11 items-center gap-4 text-sm">
             {session ? (

@@ -143,6 +143,7 @@ src/
     BillReview.tsx   The "Check the bill" table
     LoadingGuide.tsx, MissingPanel.tsx, MisplacedPanel.tsx, PlanChanges.tsx  The loading guide
     LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
+    FlatScene.tsx, flat.ts  Flat drawing of the load for browsers without WebGL (SceneBoundary.tsx switches to it)
     StatsPanel.tsx   Weight, volume and balance bars
     colours.ts       Heavy / fragile / other colours (heavy = 25 kg or more)
 scripts/bench-replan.ts    Comparison of the two replanning approaches
@@ -244,6 +245,8 @@ fails the validator on some loads, as it should.
 - **Centre of gravity** is the white dot (with a ring on the floor below it). The panel shows how far
   it is from the middle, against the preset's limits.
 - The cab is at the front. The door or tailgate is the far end.
+- **No 3D in the browser?** Some office laptops have WebGL switched off. The load is then drawn flat, from above
+  and from the left side, and everything else works the same.
 
 ## Guided loading
 
