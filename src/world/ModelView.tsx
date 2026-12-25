@@ -1,24 +1,12 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { BackSide, FrontSide, type Group, type LineBasicMaterial, type Material, type Mesh } from 'three'
+import { LOOK } from './look'
 import { mergeModel, type Finish, type SpaceModel } from './models'
 import { clamp01, easeInOut, follow, useReducedMotion } from './motion'
 
-const PAINT = { color: '#8038e8', metalness: 0.2, roughness: 0.4, emissive: '#2a0d5e' }
 /** How solid the side between you and the load is. */
 const CLEAR = 0.16
-
-const LOOK: Record<Finish, { color: string; metalness?: number; roughness?: number; emissive?: string; opacity?: number }> = {
-  paint: PAINT,
-  sideNear: PAINT,
-  sideFar: PAINT,
-  trim: { color: '#22143f', metalness: 0.2, roughness: 0.7 },
-  glass: { color: '#3d5c9e', metalness: 0.3, roughness: 0.15, emissive: '#122c55', opacity: 0.92 },
-  metal: { color: '#b7a8ea', metalness: 0.4, roughness: 0.38 },
-  headlamp: { color: '#fff6dc', emissive: '#ffe9b0' },
-  taillamp: { color: '#ff3d74', emissive: '#e0124f' },
-  wall: { color: '#6a34c4', metalness: 0.2, roughness: 0.55, emissive: '#1c0b42' },
-}
 
 interface ModelViewProps {
   model: SpaceModel

@@ -2,13 +2,14 @@ import { Edges, Html, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Vector3, type EventDispatcher, type PerspectiveCamera } from 'three'
-import { orientedDims, type ItemType, type Placement, type SpacePreset } from '@/engine'
+import type { ItemType, Placement, SpacePreset } from '@/engine'
 import { Blueprint, BlueprintLights } from '@/world/Blueprint'
 import { Boxes } from '@/world/Boxes'
 import { ModelView } from '@/world/ModelView'
 import { buildModel, type SpaceModel } from '@/world/models'
 import { easeInOut, useReducedMotion } from '@/world/motion'
-import { S, toScene } from './scene'
+import { BoxCard } from './BoxCard'
+import { FROM, S, toScene, wholeView } from './scene'
 import type { Covered } from './useCovered'
 
 export interface LoadSceneProps {
@@ -49,20 +50,7 @@ export function LoadScene(props: LoadSceneProps) {
   const H = space.height * S
   const span = Math.max(L, W, H)
 
-  const about = (p: Placement, step: number) => {
-    const item = items.get(p.sku)!
-    const d = orientedDims(item, p.orientation)
-    return (
-      <div className="w-60 rounded-md bg-popover/95 p-3 text-xs leading-snug text-popover-foreground">
-        <div className="text-sm font-semibold">{item.name}</div>
-        <div className="text-muted-foreground">Step {step}, {p.id}</div>
-        <div>{item.weight} kg, {d.dx} × {d.dy} × {d.dz} mm</div>
-        <div>Load on top {(loadOnTop[p.id] ?? 0).toFixed(1)} kg of {item.crushLimit} kg limit</div>
-        {item.fragile && <div className="text-warning">Fragile</div>}
-        {item.estimated && <div className="text-warning">Size or weight estimated</div>}
-      </div>
-    )
-  }
+  const about = (p: Placement, step: number) => <BoxCard p={p} item={items.get(p.sku)!} step={step} onTop={loadOnTop[p.id] ?? 0} />
 
   return (
     <Canvas dpr={[1, 1.75]} camera={{ fov: 42, near: 0.05, far: 200, position: [L, span, span * 2] }} onCreated={() => setReady(true)}>
@@ -132,9 +120,7 @@ function CameraMove({ id, L, W, H, model, covered }: { id: string; L: number; W:
   const controls = useThree((s) => s.controls) as Controls | null
   const size = useThree((s) => s.size)
   const { left, right, top, bottom } = covered
-  const openHeight = Math.max(1, size.height - top - bottom)
-  /** How much further back the camera stands, so the space fits the open part of the view. */
-  const back = (size.height / openHeight) * Math.max(1, 1.35 / (Math.max(1, size.width - left - right) / openHeight))
+  const view = useMemo(() => wholeView({ L, W, H }, model, size, { left, right, top, bottom }), [L, W, H, model, size, left, right, top, bottom])
   // The middle of the picture goes to the middle of the open part, not of the window.
   useLayoutEffect(() => {
     const lens = camera as PerspectiveCamera
@@ -143,13 +129,8 @@ function CameraMove({ id, L, W, H, model, covered }: { id: string; L: number; W:
   }, [camera, size, left, right, top, bottom])
   const move = useRef<{ from: Vector3; aim: Vector3; t: number } | null>(null)
   // Only read when a move starts: resizing the window must not take the view away from the person.
-  const shape = useRef(back)
-  useEffect(() => { shape.current = back }, [back])
-
-  const goal = useMemo(() => {
-    const long = L + model.front + model.behind
-    return { long, target: new Vector3((model.behind - model.front) * 0.42, H * 0.3 - model.ground * 0.25, 0) }
-  }, [L, H, model])
+  const goal = useRef(view)
+  useEffect(() => { goal.current = view }, [view])
 
   useEffect(() => {
     if (!controls) return
@@ -163,15 +144,14 @@ function CameraMove({ id, L, W, H, model, covered }: { id: string; L: number; W:
     const m = move.current
     const controls = state.controls as Controls | null
     if (!controls) return
-    const wholeView = (back: number) => Math.max(goal.long, H * 2.05, W * 1.6) * 1.28 * 1.05 * back
     // No limit during a move, or coming from a bigger space would start with a jump.
-    controls.maxDistance = m ? Infinity : wholeView(back) * ZOOM_OUT
+    controls.maxDistance = m ? Infinity : view.distance * ZOOM_OUT
     if (!m) return
     m.t = still ? 1 : Math.min(1, m.t + delta / MOVE_S)
-    const to = new Vector3(0.52, 0.5, 1).normalize().multiplyScalar(wholeView(shape.current)).add(goal.target)
+    const to = FROM.clone().multiplyScalar(goal.current.distance).add(goal.current.target)
     const k = easeInOut(m.t)
     camera.position.lerpVectors(m.from, to, k)
-    controls.target.lerpVectors(m.aim, goal.target, k)
+    controls.target.lerpVectors(m.aim, goal.current.target, k)
     controls.update()
     if (m.t === 1) move.current = null
   })

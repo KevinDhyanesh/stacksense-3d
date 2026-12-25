@@ -138,12 +138,13 @@ src/
     Blueprint.tsx    Moving grid, stars and the glow that follows the cursor
     Boxes.tsx        Boxes that slide in through the door
     StartScene.tsx   The 3D world of the start page
+    soft.ts, SoftCanvas.tsx  Small 3D renderer in plain code, for browsers without WebGL
   ui/
     StartPage.tsx, AccountMenu.tsx  Start page, sign-in, adding crew
     BillReview.tsx   The "Check the bill" table
     LoadingGuide.tsx, MissingPanel.tsx, MisplacedPanel.tsx, PlanChanges.tsx  The loading guide
     LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
-    FlatScene.tsx, flat.ts  Flat drawing of the load for browsers without WebGL (SceneBoundary.tsx switches to it)
+    SoftLoadScene.tsx  The same view for browsers without WebGL (SceneBoundary.tsx switches to it)
     StatsPanel.tsx   Weight, volume and balance bars
     colours.ts       Heavy / fragile / other colours (heavy = 25 kg or more)
 scripts/bench-replan.ts    Comparison of the two replanning approaches
@@ -245,8 +246,8 @@ fails the validator on some loads, as it should.
 - **Centre of gravity** is the white dot (with a ring on the floor below it). The panel shows how far
   it is from the middle, against the preset's limits.
 - The cab is at the front. The door or tailgate is the far end.
-- **No 3D in the browser?** Some office laptops have WebGL switched off. The load is then drawn flat, from above
-  and from the left side, and everything else works the same.
+- **No 3D in the browser?** Some office laptops have WebGL switched off. The app then draws the
+  same vehicle and boxes in plain code, without the motion. You can still turn it, zoom and point at a box.
 
 ## Guided loading
 

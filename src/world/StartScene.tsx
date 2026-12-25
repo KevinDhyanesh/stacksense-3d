@@ -1,34 +1,25 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { getPreset, loadingSequence, pack } from '@/engine'
-import { SAMPLE_LOAD } from '@/engine/sample'
 import { S } from '@/ui/scene'
+import { SceneBoundary } from '@/ui/SceneBoundary'
 import { Blueprint, BlueprintLights } from './Blueprint'
 import { Boxes } from './Boxes'
 import { ModelView } from './ModelView'
 import { buildModel } from './models'
 import { follow, useReducedMotion } from './motion'
+import { SoftStart } from './SoftStart'
+import { PLAN, SPACE, VIEWS } from './startPlan'
 
-const SPACE = getPreset('tata-ace')
 const DRAW_S = 1.3
 const BOXES_AT = 0.9
 const BOX_GAP = 0.035
 
-/** A real plan of the sample bill, made once by the same engine the app uses. */
-const PLAN = (() => {
-  const items = SAMPLE_LOAD.map((l) => l.item)
-  const { placements } = pack(SAMPLE_LOAD, SPACE)
-  return { placements, items: new Map(items.map((i) => [i.sku, i])), order: loadingSequence(placements, items, SPACE).order }
-})()
-
-/** Where the camera stands: beside the truck at the start, nearer to the cab for signing in. */
-const VIEWS = {
-  start: { from: new Vector3(3.7, 2.1, 5.3), at: new Vector3(-0.55, 0.3, 0) },
-  signin: { from: new Vector3(-5.6, 1.0, 4.7), at: new Vector3(-0.75, 0.45, 0) },
+export function StartScene({ view }: { view: keyof typeof VIEWS }) {
+  return <SceneBoundary fallback={<SoftStart view={view} />}><LiveScene view={view} /></SceneBoundary>
 }
 
-export function StartScene({ view }: { view: keyof typeof VIEWS }) {
+function LiveScene({ view }: { view: keyof typeof VIEWS }) {
   const model = useMemo(() => buildModel(SPACE), [])
   const L = SPACE.length * S
   const W = SPACE.width * S
