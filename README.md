@@ -12,17 +12,22 @@ shows it in 3D and guides the loader one box at a time. Built for Indian goods v
 > **This is a demo and a work in progress.** It is my final-year major project and is still being built and tested.
 > Vehicle sizes are approximate and some box sizes are estimates, so please don't load a real truck from it yet.
 
+**On this page:** [What it does](#what-it-does) · [Results](#results-so-far) · [Status](#status) ·
+[Run it locally](#run-it-locally-windows) · [Demo website](#demo-website) · [Project layout](#project-layout) ·
+[How it works](#how-it-works) · [Testing](#testing)
+
 ## What it does
 
 | | |
 |---|---|
-| <img src="docs/images/check-bill.png" alt="The Check the bill table with matched products and one line waiting for a check"/> | **Reads the bill.** Upload Excel, CSV, a PDF or a photo. Each line is matched to a product, and anything doubtful waits for your check. |
+| <img src="docs/images/check-bill.png" alt="The Check the bill table, with doubtful lines waiting for a check"/> | **Reads the bill.** Upload Excel, CSV, a PDF or a photo. Each line is matched to a product, and anything doubtful waits for your check. |
+| <img src="docs/images/demo-bills.png" alt="The folder of demo bills: grocery shop, dairy depot, electronics showroom, sweet stall, big wholesale order and tricky bill"/> | **Works without a bill of your own.** Pick one of six made-up bills, from a light sweet order to a 134-box wholesale order. |
 | <img src="docs/images/plan.png" alt="A planned Tata Ace load in 3D, coloured by heavy, fragile and other boxes"/> | **Plans the load.** Heavy boxes go low, fragile ones on top, and the weight sits near the middle. A separate checker tests every plan. |
 | <img src="docs/images/loading-guide.png" alt="The loading guide at step 15 of 36, with the next box highlighted"/> | **Guides the loader.** One box at a time: what it is, where it goes and which way it faces. Progress is kept after a refresh. |
 | <img src="docs/images/replan.png" alt="Two missing bags: 3 boxes change place, against 28 when planning again"/> | **Replans when something goes wrong.** A box is missing or in the wrong place? It changes as little as possible, and loaded boxes stay put. |
 | <img src="docs/images/container.png" alt="The same load in a 20 ft container"/> | **Fits different spaces.** Four goods vehicles, a pallet, and 20 ft and 40 ft containers. |
 
-## Result so far
+## Results so far
 
 Boxes that change place when one box goes wrong, averaged over 500 computer-made cases each:
 
@@ -31,7 +36,8 @@ Boxes that change place when one box goes wrong, averaged over 500 computer-made
 | A box is missing | 5.78 | **0.06** |
 | A box is in the wrong place | 9.16 | **3.73** |
 
-The trade-offs and limits are in [docs/replanning.md](docs/replanning.md).
+Every plan is tested by a checker written separately from the planner. 1,000 random loads gave no rule errors, and the
+project has over 300 automated tests. The replanning trade-offs and limits are in [docs/replanning.md](docs/replanning.md).
 
 ## Status
 
@@ -39,7 +45,8 @@ The trade-offs and limits are in [docs/replanning.md](docs/replanning.md).
 - [x] Bill reading and product matching
 - [x] Step-by-step loading guide
 - [x] Replanning for missing and misplaced boxes
-- [x] Public demo website (Excel and CSV bills; AI photo reading runs only in the local app)
+- [x] Public demo website (Excel, CSV and the six demo bills; AI photo reading runs only in the local app)
+- [x] A backup 3D view for browsers without WebGL
 - [ ] Measure real vehicles and check the sizes
 - [ ] Test with photos of real printed bills
 - [ ] Test on real phones in a warehouse
@@ -92,6 +99,7 @@ npm test          # run the Vitest suite once
 npm run test:watch
 npm run build     # type-check and production build
 npm run lint
+npm run bench:replan   # compare the two ways of replanning
 ```
 
 ## Demo website
@@ -127,9 +135,12 @@ src/
     boxes.ts               Billed quantity to number of boxes
     review.ts              Rules of the "Check the bill" table
     store.ts               Products and wordings learned from bills (localStorage)
+    demoBills.ts, demo-bills.json  The six demo bills and their saved readings
   loading/
     session.ts       Confirm, lock, undo, missing and misplaced boxes, saved progress
     describe.ts      Each loading step in words
+  App.tsx, Root.tsx  The main screen, and the switch between it and the start page
+  demo.ts            Which build this is: demo website, no sign-in or sign-in
   auth/client.ts     Calls the accounts API
   fonts/             Zen Dots and Jura, both under the SIL Open Font License
   world/
@@ -141,18 +152,24 @@ src/
     soft.ts, SoftCanvas.tsx  Small 3D renderer in plain code, for browsers without WebGL
   ui/
     StartPage.tsx, AccountMenu.tsx  Start page, sign-in, adding crew
+    DemoBills.tsx    The folder of demo bills
     BillReview.tsx   The "Check the bill" table
     LoadingGuide.tsx, MissingPanel.tsx, MisplacedPanel.tsx, PlanChanges.tsx  The loading guide
     LoadScene.tsx    React Three Fiber view: colour coding, hover details, step numbers, centre of gravity
     SoftLoadScene.tsx  The same view for browsers without WebGL (SceneBoundary.tsx switches to it)
     StatsPanel.tsx   Weight, volume and balance bars
     colours.ts       Heavy / fragile / other colours (heavy = 25 kg or more)
-scripts/bench-replan.ts    Comparison of the two replanning approaches
+  components/ui/     shadcn/ui components
+  lib/utils.ts       shadcn `cn` helper
+public/samples/      Excel sample and the demo bill pictures
+scripts/
+  bench-replan.ts    Comparison of the two replanning approaches
+  make-demo-bills.cjs  Draws the demo bill pictures
 docs/
   replanning.md            Results of that comparison
   catalog.md, catalog.csv  Where every catalog number came from
-  components/ui/     shadcn/ui components
-  lib/utils.ts       shadcn `cn` helper
+  design/            Design notes and plans for each part
+  images/            Screenshots on this page
 server/
   index.ts, app.ts   Local API server: /api/health, /api/extract, /api/estimate
   auth.ts            Accounts and sign-in: /api/auth
@@ -160,8 +177,7 @@ server/
 .env.example         Copy to .env; .env is gitignored
 ```
 
-Stack: React + TypeScript + Vite, Tailwind CSS v4 + shadcn/ui, React Three Fiber + Drei, Vitest,
-Express for the local API. Storage is browser `localStorage`.
+Bills, products and loading progress are stored in the browser's `localStorage`.
 
 ### Adding shadcn components
 
@@ -171,7 +187,9 @@ Express for the local API. Storage is browser `localStorage`.
 npx shadcn@latest add table dialog input
 ```
 
-## Coordinate system and units
+## How it works
+
+### Coordinate system and units
 
 All lengths are millimetres and all weights kilograms. For every space:
 
@@ -183,7 +201,7 @@ A placement's `(x, y, z)` is its corner nearest the origin. An orientation such 
 of the item's own dimensions (Length, Width, Height) lies along x, y and z. Orientations ending in
 `H` keep the item upright ("this side up").
 
-## The validator
+### The validator
 
 `validatePlan(placements, catalog, space)` returns `{ valid, violations, stats }`.
 
@@ -208,7 +226,7 @@ area. What a box receives is its "load on top", checked against its crush limit.
 in the middle, and a single heavy item on a sturdy lighter carton is often fine. The packer should
 still try to avoid both; making them hard errors would reject legitimate plans.
 
-## The packer
+### The packer
 
 `pack(lines, space)` takes load lines (`{ item, quantity }`) and returns
 `{ placements, unplaced, order }`. `order` is the order the packer worked in. The order to load in comes from
@@ -233,7 +251,7 @@ The stress test packs 1,000 seeded random loads into random vehicles and the pal
 validator errors. To check that the test can fail, a packer run with a looser support rule (20%)
 fails the validator on some loads, as it should.
 
-## The 3D view
+### The 3D view
 
 - **Colours:** magenta for heavy boxes (25 kg or more), amber for fragile, violet for the rest. The box
   to load now, and the latest box when stepping through the load, are mint.
@@ -250,7 +268,7 @@ fails the validator on some loads, as it should.
   same vehicle and boxes in plain code, without the motion. You can still turn it, zoom and point at a box.
   If WebGL stops while the app is open, the normal view comes back once WebGL does.
 
-## Guided loading
+### Guided loading
 
 **Start loading** turns the plan into one step at a time: which box, what it stands on, how far from the front
 and the nearer side, and which way it faces. **Placed, next box** locks it; **Undo last** takes it back.
@@ -263,7 +281,7 @@ Bill, quantities and vehicle are locked until loading is finished or stopped.
 - **Progress** is saved in this browser after every box, so a refresh carries on at the same step. It holds the
   placements themselves, so the plan cannot change under a load. Damaged progress is dropped with a message.
 
-## When something goes wrong while loading
+### When something goes wrong while loading
 
 **This box is missing** in the loading guide shows what would change before anything does: which boxes get a
 new place, what no longer fits, and what now does. Loaded boxes never move.
@@ -278,14 +296,14 @@ In 500 seeded cases each, they changed 0.06 and 3.73 boxes on average, against 5
 not loaded again, with nearly the same space used. Method, results and limits: [docs/replanning.md](docs/replanning.md).
 Run the comparison with `npm run bench:replan`.
 
-## Product catalog
+### Product catalog
 
 `src/data/catalog.json` holds 118 real Indian SKUs (Samsung appliances, dairy and food shippers from
 published dairy-federation tenders, staples, general cartons) in the engine's item format. Most sizes come
 from manufacturer pages or published tenders. Fragility, orientation and crush limits are rule-based estimates. Items with
 `estimated: true` have an estimated size or weight. See [docs/catalog.md](docs/catalog.md).
 
-## From bill to load
+### From bill to load
 
 1. **Upload a bill.** `.xlsx` and `.csv` are read in the browser and need no key or internet. The sheet needs a
    heading row with a product and a quantity column; tax, freight and total rows are skipped. Photos and PDFs are
@@ -303,10 +321,11 @@ from manufacturer pages or published tenders. Fragility, orientation and crush l
 
 **Pick a demo bill** opens six made-up bill pictures (`public/samples/bills/`): a small grocery load, a dairy depot, tall electronics, a light sweet
 order, a 134-box wholesale order and a tricky bill full of doubts. They are drawn from `src/bill/demo-bills.json` by `scripts/make-demo-bills.cjs`.
+The website shows saved readings of them; the local app reads the picture with Gemini, so there they need the key.
 An Excel sample is in `public/samples/`. To use another AI company, write another `AiProvider`
 (`server/ai/provider.ts`) and create it in `server/index.ts`.
 
-## Space presets (approximate, to verify)
+### Space presets (approximate, to verify)
 
 Every preset is marked `verified: false`. Check inner dimensions and payload against the
 manufacturer's page before benchmarking. Open-deck vehicle heights are a stacking cap.
@@ -321,8 +340,7 @@ manufacturer's page before benchmarking. Open-deck vehicle heights are a stackin
 | 20 ft container | 5898 × 2352 × 2393 | 28200 |
 | 40 ft container | 12032 × 2352 × 2393 | 26700 |
 
-## Testing rules
-
+## Testing
 
 1. The validator came first; every packer and replanner output must pass it.
 2. Hand-checkable tests with 3 to 4 boxes.
