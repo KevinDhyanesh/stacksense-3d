@@ -15,7 +15,8 @@ interface MisplacedPanelProps {
   session: LoadingSession
   space: SpacePreset
   onPreview: (at: Placement | null) => void
-  onAccept: (next: LoadingSession) => void
+  /** `moved` is how many other boxes got a new place. */
+  onAccept: (next: LoadingSession, moved: number) => void
   onCancel: () => void
 }
 
@@ -79,7 +80,7 @@ export function MisplacedPanel({ id, session, space, onPreview, onAccept, onCanc
       {'asPlanned' in found && <p className="text-muted-foreground">This is the planned place. Change the numbers to where the box really is.</p>}
       {'plan' in found && <PlanChanges session={session} plan={found.plan} full={found.full} />}
 
-      <Button className="h-11 w-full" disabled={!('plan' in found)} onClick={() => 'plan' in found && onAccept(applyMisplaced(session, found.plan))}>Lock it here, next box</Button>
+      <Button className="h-11 w-full" disabled={!('plan' in found)} onClick={() => 'plan' in found && onAccept(applyMisplaced(session, found.plan), found.plan.changed.length)}>Lock it here, next box</Button>
       <Button className="h-11 w-full" variant="outline" onClick={onCancel}>Cancel</Button>
     </section>
   )

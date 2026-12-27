@@ -120,8 +120,36 @@
 .enter { animation: enter 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes enter { from { opacity: 0; transform: translateX(-14px); } }
 
+/* A tick that draws itself: the box fills, then the stroke runs along the tick. */
+.tick rect { stroke: var(--input); stroke-width: 2; }
+.tick path { stroke: #0e0720; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.tick-on rect { stroke: var(--success); fill: var(--success); }
+.tick-draw { animation: tick-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.tick-draw rect { animation: tick-fill 0.25s ease-out both; }
+.tick-draw path { animation: tick-line 0.4s cubic-bezier(0.6, 0, 0.3, 1) 0.18s both; }
+@keyframes tick-pop { from { transform: scale(0.7); } }
+@keyframes tick-fill { from { fill: transparent; stroke: var(--input); } }
+@keyframes tick-line { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+
+/* Status words that swap in place. */
+.swap { position: relative; display: inline-block; white-space: nowrap; }
+.swap > span { display: inline-block; }
+.swap-old { position: absolute; right: 0; animation: swap-out 0.3s ease-in both; }
+.swap-new { animation: swap-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s both; }
+@keyframes swap-out { to { opacity: 0; transform: translateY(-0.9em); filter: blur(4px); } }
+@keyframes swap-in { from { opacity: 0; transform: translateY(0.9em); filter: blur(4px); } }
+.busy-dot { width: 0.5rem; height: 0.5rem; border-radius: 99px; background: var(--ring); animation: busy 0.8s ease-in-out infinite alternate; }
+@keyframes busy { from { opacity: 0.35; transform: scale(0.7); } to { box-shadow: 0 0 10px var(--ring); } }
+
+/* The message that slides up over the 3D view. */
+.toast { animation: toast-in 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.toast-leave { animation: toast-out 0.25s ease-in both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(1.5rem) scale(0.94); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(0.75rem) scale(0.97); } }
+
+/* delay 0: a delayed animation would still hold its first frame. */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
 /* Scroll bars: a thin violet light with no track and no arrow buttons. */

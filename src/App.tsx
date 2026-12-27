@@ -1,5 +1,5 @@
 import { Play, Trash2, Upload } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BILL_ACCEPT, estimateBoxes, readBill } from '@/bill/readFile'
 import { applyEstimates, buildRows, finishReview, MAX_BOXES_PER_LINE, needsEstimate, startNewProduct, type ReviewRow } from '@/bill/review'
 import { loadStore, saveStore } from '@/bill/store'
@@ -19,9 +19,14 @@ import { NumberInput } from '@/ui/NumberInput'
 import { SceneBoundary } from '@/ui/SceneBoundary'
 import { SoftLoadScene } from '@/ui/SoftLoadScene'
 import { StatsPanel } from '@/ui/StatsPanel'
+import { TextSwap } from '@/ui/TextSwap'
+import { Tick } from '@/ui/Tick'
+import { Toast, type ToastMessage } from '@/ui/Toast'
 import { useCovered } from '@/ui/useCovered'
+import { billStatus, movedText } from '@/ui/words'
 
 const SIGN_OUT = NO_SIGN_IN ? 'Exit demo' : 'Sign out'
+const READING_MS = 800
 const SAMPLE_EXCEL = '/samples/dispatch-bill.xlsx'
 
 export default function App({ user, onSignOut }: { user: User; onSignOut: () => Promise<void> }) {
@@ -36,6 +41,10 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
   const [bill, setBill] = useState<{ name: string; rows: ReviewRow[]; warning?: string } | null>(null)
   const [billNotice, setBillNotice] = useState<string | null>(null)
   const [reading, setReading] = useState<string | null>(null)
+  /** True from building a plan out of a bill until the load is changed by hand. */
+  const [built, setBuilt] = useState(false)
+  const [toast, setToast] = useState<ToastMessage | null>(null)
+  const closeToast = useCallback(() => setToast(null), [])
   const [billError, setBillError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const [presetId, setPresetId] = useState(session?.spaceId ?? 'tata-ace')
@@ -56,6 +65,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
   const order = session?.order ?? sequence.order
   const current = session && nextBox(session)
   const result = useMemo(() => validatePlan(plan.placements, items, space), [plan.placements, items, space])
+  const status = billStatus(reading ? 'reading' : bill ? 'matching' : built ? 'built' : null, result.valid && plan.unplaced.length === 0)
   const totalBoxes = lines.reduce((s, l) => s + l.quantity, 0)
 
   // Step slider: how many boxes (in loading order) to show. Shows all boxes again whenever the plan changes.
@@ -95,6 +105,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
   }
 
   const setQty = (sku: string, quantity: number) => {
+    setBuilt(false)
     setNote(null)
     setLines((ls) => ls.map((l) => (l.item.sku === sku ? { ...l, quantity: Math.max(0, Math.min(MAX_BOXES_PER_LINE, Math.floor(quantity) || 0)) } : l)))
   }
@@ -115,9 +126,11 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
   const openBill = async (name: string, getFile: () => Promise<File>) => {
     setBillError(null)
     setBillNotice(null)
+    setBuilt(false)
     setReading(name)
     try {
-      const { lines: billed, warning } = await readBill(await getFile())
+      // At least this long, so a bill that reads at once does not flash its status.
+      const [{ lines: billed, warning }] = await Promise.all([getFile().then(readBill), new Promise((r) => setTimeout(r, READING_MS))])
       const rows = buildRows(billed, catalog, store.aliases)
       setBill({ name, rows, warning })
       void estimate(rows)
@@ -144,6 +157,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
     setStore(done.store)
     setLines(done.lines)
     setLoadName(bill.name)
+    setBuilt(true)
     setCleared(null)
     setBill(null)
     suggest(done.lines)
@@ -152,6 +166,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
 
   const clearLoad = () => {
     setCleared({ loadName, lines })
+    setBuilt(false)
     setLines([])
     setNote(null)
     setBillError(null)
@@ -218,7 +233,11 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
             saved={progressSaved}
             onConfirm={(id) => updateSession(confirmBox(session, id))}
             onUndo={() => updateSession(undoLast(session))}
-            onReplan={(next) => { setLines(next.lines); updateSession(next) }}
+            onReplan={(next, moved) => {
+              setLines(next.lines)
+              updateSession(next)
+              setToast((last) => ({ id: (last?.id ?? 0) + 1, title: 'Replanned', detail: movedText(moved) }))
+            }}
             onPreview={setPreview}
             onEnd={() => updateSession(null)}
           />
@@ -226,7 +245,16 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
         <aside className="space-y-7 overflow-y-auto glass pointer-events-auto border-[#c79bff40] p-4 max-md:border-t md:border-r md:p-5">
           {progressLost && <p className="text-xs text-danger" role="alert">The saved loading progress was damaged and could not be opened. Please start loading again.</p>}
           <section>
-            <h2 className="mb-2 heading text-base">Bill</h2>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h2 className="heading text-base">Bill</h2>
+              <p role="status" className={`flex min-h-5 items-center gap-2 text-sm font-semibold ${status?.state === 'ready' ? 'text-success' : status?.state === 'problem' ? 'text-warning' : 'text-info'}`}>
+                {status && (<>
+                  {status.state === 'busy' && <span aria-hidden className="busy-dot" />}
+                  {status.state === 'ready' && <Tick className="size-4" />}
+                  <TextSwap text={status.text} />
+                </>)}
+              </p>
+            </div>
             <input
               ref={fileInput}
               type="file"
@@ -240,7 +268,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
               }}
             />
             <Button size="xl" variant="secondary" className="w-full" onClick={() => fileInput.current?.click()} disabled={reading !== null || bill !== null}>
-              <Upload /> {reading ? 'Reading the bill...' : 'Upload a bill'}
+              <Upload /> Upload a bill
             </Button>
             <DemoBills disabled={reading !== null || bill !== null} onPick={(url) => void openSample(url)} />
             <p className="mt-2 text-xs text-muted-foreground">
@@ -354,6 +382,9 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
               {current ? <Key colour={COLOURS.highlight}>load this now</Key> : <Key colour="#fff" round>centre of gravity</Key>}
             </div>
             <p className="mt-1 opacity-80 max-md:hidden">Drag to turn, scroll to zoom, point at a box for details.{soft && ' This browser cannot use 3D graphics now, so the picture is simpler.'}</p>
+          </div>
+          <div role="status" className="pointer-events-none absolute inset-x-3 bottom-14 z-10 flex justify-center">
+            {toast && <Toast key={toast.id} message={toast} onDone={closeToast} />}
           </div>
           <div className="scene-text pointer-events-auto absolute inset-x-4 bottom-2 flex min-h-11 items-center gap-4 text-sm">
             {session ? (
