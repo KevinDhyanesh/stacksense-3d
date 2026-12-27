@@ -9,6 +9,11 @@ shows it in 3D and guides the loader one box at a time. Built for Indian goods v
 
 ### [Try the live demo](https://stacksense-3d.vercel.app)
 
+<p align="center">
+  <img src="docs/images/demo.webp" alt="35-second clip: pick a demo bill, check it, build the 3D plan, load box by box, report two missing boxes and get a new plan" width="100%"/>
+  <br/><sub>The demo website in 35 seconds: a demo bill, the 3D plan, guided loading, and a new plan when two boxes are missing. <a href="docs/images/demo.mp4">Watch it as a video</a></sub>
+</p>
+
 > **This is a demo and a work in progress.** It is my final-year major project and is still being built and tested.
 > Vehicle sizes are approximate and some box sizes are estimates, so please don't load a real truck from it yet.
 
@@ -23,7 +28,7 @@ shows it in 3D and guides the loader one box at a time. Built for Indian goods v
 | <img src="docs/images/check-bill.png" alt="The Check the bill table, with doubtful lines waiting for a check"/> | **Reads the bill.** Upload Excel, CSV, a PDF or a photo. Each line is matched to a product, and anything doubtful waits for your check. |
 | <img src="docs/images/demo-bills.png" alt="The folder of demo bills: grocery shop, dairy depot, electronics showroom, sweet stall, big wholesale order and tricky bill"/> | **Works without a bill of your own.** Pick one of six made-up bills, from a light sweet order to a 134-box wholesale order. |
 | <img src="docs/images/plan.png" alt="A planned Tata Ace load in 3D, coloured by heavy, fragile and other boxes"/> | **Plans the load.** Heavy boxes go low, fragile ones on top, and the weight sits near the middle. A separate checker tests every plan. |
-| <img src="docs/images/loading-guide.png" alt="The loading guide at step 15 of 36, with the next box highlighted"/> | **Guides the loader.** One box at a time: what it is, where it goes and which way it faces. Progress is kept after a refresh. |
+| <img src="docs/images/loading-guide.png" alt="The loading guide at step 12 of 36, with the next box highlighted"/> | **Guides the loader.** One box at a time: what it is, where it goes and which way it faces. Progress is kept after a refresh. |
 | <img src="docs/images/replan.png" alt="Two missing bags: 3 boxes change place, against 28 when planning again"/> | **Replans when something goes wrong.** A box is missing or in the wrong place? It changes as little as possible, and loaded boxes stay put. |
 | <img src="docs/images/container.png" alt="The same load in a 20 ft container"/> | **Fits different spaces.** Four goods vehicles, a pallet, and 20 ft and 40 ft containers. |
 
