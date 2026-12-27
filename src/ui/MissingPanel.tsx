@@ -9,7 +9,8 @@ interface MissingPanelProps {
   space: SpacePreset
   /** How many boxes of this product are still to come. */
   most: number
-  onAccept: (next: LoadingSession) => void
+  /** `moved` is how many other boxes got a new place. */
+  onAccept: (next: LoadingSession, moved: number) => void
   onCancel: () => void
 }
 
@@ -34,7 +35,7 @@ export function MissingPanel({ session, space, most, onAccept, onCancel }: Missi
         </label>
       )}
       <PlanChanges session={session} plan={plan} full={full} />
-      <Button className="h-11 w-full" onClick={() => onAccept(applyMissing(session, input.sku, count, plan))}>Go on without {count === 1 ? 'it' : 'them'}</Button>
+      <Button className="h-11 w-full" onClick={() => onAccept(applyMissing(session, input.sku, count, plan), plan.changed.length)}>Go on without {count === 1 ? 'it' : 'them'}</Button>
       <Button className="h-11 w-full" variant="outline" onClick={onCancel}>Cancel</Button>
     </section>
   )

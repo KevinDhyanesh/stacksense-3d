@@ -1,4 +1,4 @@
-import { Check, Lock, MapPin, PackageX, Undo2 } from 'lucide-react'
+import { Check, MapPin, PackageX, Undo2 } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { skuOf, type Placement, type SpacePreset } from '@/engine'
@@ -6,6 +6,7 @@ import { describeStep } from '@/loading/describe'
 import { isDone, mayBeMissing, nextBox, type LoadingSession } from '@/loading/session'
 import { MisplacedPanel } from './MisplacedPanel'
 import { MissingPanel } from './MissingPanel'
+import { Tick } from './Tick'
 
 /** A second press this soon is a double click, not a second box. */
 const REPEAT_MS = 700
@@ -22,8 +23,8 @@ interface LoadingGuideProps {
   saved: boolean
   onConfirm: (id: string) => void
   onUndo: () => void
-  /** The loader accepted a new plan without the missing boxes. */
-  onReplan: (next: LoadingSession) => void
+  /** The loader accepted a new plan. `moved` is how many other boxes got a new place. */
+  onReplan: (next: LoadingSession, moved: number) => void
   /** Shows the box in 3D where the loader says it is. Null goes back to the plan. */
   onPreview: (at: Placement | null) => void
   onEnd: () => void
@@ -35,6 +36,9 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
   /** A problem being reported. Tied to the box, so the panel closes when the step changes. */
   const [report, setReport] = useState<{ id: string; kind: 'missing' | 'misplaced' } | null>(null)
   const reporting = report?.id === nextBox(session) ? report?.kind : undefined
+  /** The tick draws itself only when a box goes in, not after an undo or a refresh. */
+  const [count, setCount] = useState({ at: session.confirmed, grew: false })
+  if (count.at !== session.confirmed) setCount({ at: session.confirmed, grew: session.confirmed > count.at })
   const lastPress = useRef(-Infinity)
   const items = useMemo(() => session.lines.map((l) => l.item), [session.lines])
   const steps = useMemo(() => {
@@ -84,6 +88,13 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
         </p>
       )}
 
+      <p className="flex items-center gap-2 text-sm">
+        <Tick key={session.confirmed} on={session.confirmed > 0} draw={count.grew} />
+        {session.confirmed > 0
+          ? <span className="min-w-0 truncate"><span className="text-success">Step {session.confirmed} loaded:</span> {steps[session.confirmed - 1].name}</span>
+          : <span className="text-muted-foreground">No box loaded yet</span>}
+      </p>
+
       <div aria-live="polite">
         {now ? (
           <section className="rounded-lg border-2 border-success p-3">
@@ -104,7 +115,7 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
           </section>
         ) : (
           <section className="rounded-lg border-2 border-success p-3">
-            <h3 className="text-lg font-semibold">{total === 0 ? 'Nothing left to load' : total === 1 ? 'The box is loaded' : `All ${total} boxes are loaded`}</h3>
+            <h3 className="flex items-center gap-3 text-lg font-semibold">{total > 0 && <Tick draw={count.grew} className="size-8" />}{total === 0 ? 'Nothing left to load' : total === 1 ? 'The box is loaded' : `All ${total} boxes are loaded`}</h3>
             {leftOut.size > 0 && <p className="mt-1 text-sm text-danger">{session.unplaced.length} more did not fit and still need a vehicle.</p>}
           </section>
         )}
@@ -117,7 +128,7 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
           session={session}
           space={space}
           onPreview={onPreview}
-          onAccept={(next) => { setReport(null); onReplan(next) }}
+          onAccept={(next, moved) => { setReport(null); onReplan(next, moved) }}
           onCancel={() => setReport(null)}
         />
       ) : id !== null && reporting === 'missing' ? (
@@ -126,7 +137,7 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
           session={session}
           space={space}
           most={mayBeMissing(session, space)}
-          onAccept={(next) => { setReport(null); onReplan(next) }}
+          onAccept={(next, moved) => { setReport(null); onReplan(next, moved) }}
           onCancel={() => setReport(null)}
         />
       ) : (<>
@@ -148,7 +159,7 @@ export function LoadingGuide({ session, space, saved, onConfirm, onUndo, onRepla
           <summary className="cursor-pointer font-medium">Loaded and locked ({session.confirmed})</summary>
           <ol className="mt-1 space-y-0.5">
             {steps.slice(0, session.confirmed).reverse().map((s) => (
-              <li key={s.step} className="flex items-center gap-1.5 text-muted-foreground"><Lock className="size-3 shrink-0" /> {s.step}. {s.name}</li>
+              <li key={s.step} className="flex items-center gap-1.5 text-muted-foreground"><Tick draw={count.grew && s.step === session.confirmed} className="size-3.5" /> {s.step}. {s.name}</li>
             ))}
           </ol>
         </details>
